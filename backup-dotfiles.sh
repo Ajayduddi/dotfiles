@@ -68,27 +68,32 @@ soft_warn() {
   log_warn "$*"
 }
 
-# Remove blank lines from a file with GNU/BSD sed fallback behavior.
-portable_delete_blank_lines() { # file
-  local file="$1"
-  local tmp
-  if sed --version >/dev/null 2>&1; then
-    sed -i '/^$/d' "$file" 2>/dev/null && return 0
-  fi
-  sed -i '' '/^$/d' "$file" 2>/dev/null && return 0
-  tmp=$(mktemp) || return 1
-  if awk 'NF' "$file" > "$tmp" 2>/dev/null; then
-    mv "$tmp" "$file"
-    return 0
-  fi
-  rm -f "$tmp" 2>/dev/null || true
-  return 1
-}
-
-# --- Args / Help ---
+# Select one or more sections. Parse everything before creating any directories.
 DRY_RUN=${DRY_RUN:-false}
-case "${1:-}" in
-  --dry-run|-n) DRY_RUN=true; shift || true; log_dry "mode: enabled" ;;
+sections="packages flatpak python uv pipx node bun rust desktop"
+selected=""
+while (($#)); do
+  case "$1" in
+  --dry-run|-n) DRY_RUN=true ;;
+  --only|--only=*)
+    if [[ $1 == --only ]]; then
+      shift
+      list=${1:-}
+    else
+      list=${1#*=}
+    fi
+    if [[ ! $list =~ ^[a-z]+(,[a-z]+)*$ ]]; then
+      echo "Expected --only SECTION[,SECTION...]" >&2
+      exit 2
+    fi
+    for name in ${list//,/ }; do
+      if [[ " $sections " != *" $name "* ]]; then
+        echo "Unknown section '$name'. Choose from $sections" >&2
+        exit 2
+      fi
+      selected+=" $name"
+    done
+    ;;
   --help|-h)
     cat <<'USAGE'
 🔧 DOTFILES BACKUP
@@ -97,9 +102,11 @@ Create a reproducible user backup under: $HOME/.dotfiles/non_stow
 WHAT THIS BACKS UP:
   - Package inventory:
       non_stow/packages/<os>-packages.txt
+      non_stow/packages/flatpak-apps.tsv (ref, origin, installation)
+      non_stow/dev/python/{uv,pipx}-tools.txt (name==version)
       non_stow/packages/.generated/universal-candidate.txt
   - Desktop settings:
-      GNOME/Cinnamon/MATE/COSMIC via dconf dump
+      GNOME/Cinnamon/MATE/COSMIC via dconf dump, plus GNOME extension UUIDs
       KDE plasmoids + selected KDE config files
       Xfce config tree
   - Developer environments:
@@ -114,9 +121,11 @@ BEHAVIOR:
   - Use --dry-run to preview without writing files.
 
 USAGE:
-  backup-dotfiles.sh [--dry-run|-n] [--help|-h]
+  backup-dotfiles.sh [--dry-run|-n] [--only SECTION[,SECTION...]] [--help|-h]
 
 OPTIONS:
+  --only LIST    Select packages,flatpak,python,uv,pipx,node,bun,rust,desktop
+                 Repeatable. Defaults to all sections.
   --dry-run, -n  Show what would be done without making changes
   --help,   -h   Show this help message and exit
 
@@ -126,6 +135,9 @@ ENVIRONMENT VARIABLES:
   DRY_RUN       true/false to force dry-run (default: false)
 
 EXAMPLES:
+  # Selected sections
+  bash backup-dotfiles.sh --only flatpak,uv,pipx,node
+
   # Normal backup
   bash backup-dotfiles.sh
 
@@ -135,8 +147,10 @@ EXAMPLES:
 USAGE
     exit 0
     ;;
-  *) ;;
-esac
+  *) echo "Unknown option: $1. Use --help." >&2; exit 2 ;;
+  esac
+  shift
+done
 
 # --- Paths ---
 DOTFILES_DIR="${DOTFILES_DIR:-$HOME/.dotfiles}"
@@ -147,44 +161,72 @@ if [[ ! -d "$DOTFILES_DIR" ]]; then
   exit 1
 fi
 
-# Create required directories for script outputs and staged artifacts.
-mkdir_p() {
-  if [[ "$DRY_RUN" == true ]]; then
-    log_dry "mkdir: $(format_path "$1")"
+# Stage next to the destination so publication is a same-filesystem rename.
+# Empty inventories are valid. Versions and settings must contain data.
+write_snapshot() (
+  local dest=$1 policy=$2 tmp
+  shift 2
+  mkdir -p "$(dirname "$dest")" || exit 1
+  tmp=$(mktemp "$dest.XXXXXXXX") || exit 1
+  trap 'rm -f -- "$tmp"' EXIT
+  "$@" > "$tmp" || exit 1
+  if [[ $policy == optional && ! -s $tmp ]]; then
+    rm -f -- "$dest"
+    exit $?
+  fi
+  [[ $policy != required || -s $tmp ]] || exit 1
+  [[ ! -d $dest ]] && mv -f -- "$tmp" "$dest"
+)
+
+save() {
+  local dest=$1
+  if [[ $DRY_RUN == true ]]; then
+    log_dry "save: $(format_path "$dest")"
+  elif write_snapshot "$@"; then
+    if [[ -f $dest ]]; then log_ok "saved: $(format_path "$dest")"
+    else log_info "empty inventory: $(format_path "$dest")"; fi
   else
-    mkdir -p "$1"
+    soft_warn "Failed to export $(format_path "$dest"). Keeping previous backup."
   fi
 }
 
-# Copy files/directories while preserving metadata where supported.
-copy_tree() { # src dest
-  local src="$1" dest="$2"
-  if [[ "$DRY_RUN" == true ]]; then
-    log_dry "copy: $(format_path "$src") -> $(format_path "$dest")"
-    return 0
-  fi
-
-  if command -v rsync >/dev/null 2>&1; then
-    rsync -a --delete --chmod=Du=rwx,Dg=rx,Do= --chmod=Fu=rw,Fg=r,Fo=       --exclude='*.pem' --exclude='*.key' --exclude='*.p12'       --exclude='*Login Data*' --exclude='*Cookies*' --exclude='*Web Data*'       --exclude='*History*' --exclude='*Bookmarks*'       "$src/" "$dest/" 2>/dev/null || soft_warn "copy failed via rsync: $(format_path "$src") -> $(format_path "$dest")"
-  else
-    mkdir -p "$dest"
-    cp -a "$src/" "$dest/" 2>/dev/null || soft_warn "copy failed via cp: $(format_path "$src") -> $(format_path "$dest")"
-  fi
-}
-
-# Copy files/directories while preserving metadata where supported.
 copy_file() {
-  local src="$1" dest="$2"
-  if [[ ! -e "$src" ]]; then log_warn "skip missing source: $(format_path "$src")"; return 0; fi
-  mkdir_p "$(dirname "$dest")"
-  if [[ "$DRY_RUN" == true ]]; then
-    log_dry "copy: $(format_path "$src") -> $(format_path "$dest")"
+  if [[ -f $1 ]]; then
+    save "$2" list cat "$1"
   else
-    if cp -f "$src" "$dest" 2>/dev/null; then
-      log_ok "copied: $(format_path "$src") -> $(format_path "$dest")"
-    else
-      soft_warn "copy failed: $(format_path "$src") -> $(format_path "$dest")"
-    fi
+    log_warn "skip missing source: $(format_path "$1")"
+  fi
+}
+
+# Copy a complete tree before replacing the existing one.
+publish_tree() (
+  local src=$1 dest=$2 stage
+  mkdir -p "$(dirname "$dest")" || exit 1
+  stage=$(mktemp -d "$dest.XXXXXXXX") || exit 1
+  trap 'rm -rf -- "$stage"' EXIT
+  if command -v rsync >/dev/null 2>&1; then
+    rsync -a --chmod=Du=rwx,Dg=rx,Do= --chmod=Fu=rw,Fg=r,Fo= \
+      --exclude='*.pem' --exclude='*.key' --exclude='*.p12' \
+      --exclude='*Login Data*' --exclude='*Cookies*' --exclude='*Web Data*' \
+      --exclude='*History*' --exclude='*Bookmarks*' "$src/" "$stage/" || exit 1
+  else
+    echo "rsync required for filtered backup of $dest" >&2
+    exit 1
+  fi
+  if [[ -e $dest ]]; then
+    mv --exchange --no-copy -T "$stage" "$dest"
+  else
+    mv "$stage" "$dest"
+  fi
+)
+
+copy_tree() {
+  if [[ $DRY_RUN == true ]]; then
+    log_dry "copy: $(format_path "$1") -> $(format_path "$2")"
+  elif publish_tree "$1" "$2"; then
+    log_ok "saved: $(format_path "$2")"
+  else
+    soft_warn "Cannot atomically replace $(format_path "$2"). Keeping previous tree."
   fi
 }
 
@@ -225,48 +267,58 @@ log_info "os: $OS_ID"
 log_info "desktop: $DE_ID"
 log_info "mode: $([[ "$DRY_RUN" == true ]] && echo dry-run || echo apply)"
 
-mkdir_p "$NON_STOW_DIR"
-mkdir_p "$NON_STOW_DIR/packages"
-
 # --- Export package list (user-installed only when possible) ---
 export_packages() {
+  # shellcheck source=scripts/docker-packages.sh
+  source "$(dirname "${BASH_SOURCE[0]}")/scripts/docker-packages.sh"
   local outfile="$NON_STOW_DIR/packages/${OS_ID}-packages.txt"
   local universal="$NON_STOW_DIR/packages/universal-packages.txt"
-  local export_ok=true
-
-  # Execute a bounded subroutine used by a larger workflow stage.
+  # Keep partial output from failed fallback attempts out of the inventory.
+  rpm_inventory() {
+    local result
+    if result=$(dnf repoquery --userinstalled --qf '%{name}\n') ||
+       result=$(repoquery --userinstalled -q --qf '%{name}\n'); then
+      [[ -n $result ]] || return 1
+      printf '%s\n' "$result"
+    else
+      rpm -qa --qf '%{NAME}\n'
+    fi
+  }
   run_export_for_os() {
     case "$OS_ID" in
       fedora)
         # Prefer dnf repoquery (userinstalled); fallback to rpm -qa
-        (dnf repoquery --userinstalled --qf '%{name}\n' || repoquery --userinstalled -q --qf '%{name}\n' || rpm -qa --qf '%{NAME}\n') | sort -u > "$outfile"
+        rpm_inventory | sort -u
         ;;
       rpm)
         if command -v dnf >/dev/null 2>&1; then
-          (dnf repoquery --userinstalled --qf '%{name}\n' || repoquery --userinstalled -q --qf '%{name}\n' || rpm -qa --qf '%{NAME}\n') | sort -u > "$outfile"
+          rpm_inventory | sort -u
         elif command -v zypper >/dev/null 2>&1; then
-          zypper search -i --type package --details | awk -F'|' '/^i\+/{gsub(/^ +| +$/,"",$2); print $2}' | sort -u > "$outfile"
+          zypper search -i --type package --details | awk -F'|' '/^i\+/{gsub(/^ +| +$/,"",$2); print $2}' | sort -u
         else
-          rpm -qa --qf '%{NAME}\n' | sort -u > "$outfile"
+          rpm -qa --qf '%{NAME}\n' | sort -u
         fi
         ;;
       opensuse)
-        zypper search -i --type package --details | awk -F'|' '/^i\+/{gsub(/^ +| +$/,"",$2); print $2}' | sort -u > "$outfile"
+        zypper search -i --type package --details | awk -F'|' '/^i\+/{gsub(/^ +| +$/,"",$2); print $2}' | sort -u
         ;;
       debian)
         # Manual (user-requested) packages intersected with currently installed
-        comm -12 <(apt-mark showmanual | sort -u) <(dpkg-query -W -f='${binary:Package}\n' | sort -u) > "$outfile"
+        local manual installed
+        manual=$(apt-mark showmanual | sort -u) || return 1
+        installed=$(dpkg-query -W -f='${binary:Package}\n' | sort -u) || return 1
+        comm -12 <(printf '%s\n' "$manual") <(printf '%s\n' "$installed")
         ;;
       arch)
         # Explicitly installed (includes both native and AUR)
-        pacman -Qqe | sort -u > "$outfile"
+        pacman -Qqe | sort -u
         ;;
       mac)
         # Prefer leaves (top-level), fallback to full list
         if brew help leaves >/dev/null 2>&1; then
-          brew leaves > "$outfile"
+          brew leaves
         else
-          brew list --formula > "$outfile"
+          brew list --formula
         fi
         ;;
       *)
@@ -275,6 +327,13 @@ export_packages() {
     esac
   }
 
+  emit_system_inventory() {
+    local pkg
+    run_export_for_os | while IFS= read -r pkg; do
+      if [[ $OS_ID != mac ]] && docker_managed_package "$pkg"; then continue; fi
+      printf '%s\n' "$pkg"
+    done
+  }
   if [[ "$DRY_RUN" == true ]]; then
     case "$OS_ID" in
       fedora)
@@ -303,10 +362,9 @@ export_packages() {
     log_dry "ensure excludes template: $(format_path "$NON_STOW_DIR/packages/universal-excludes.txt")"
     log_dry "build universal candidate: $(format_path "$NON_STOW_DIR/packages/.generated/universal-candidate.txt")"
   else
-    if ! run_export_for_os; then
-      soft_warn "Package export command failed for OS '$OS_ID'"
-      export_ok=false
-      : > "$outfile" 2>/dev/null || true
+    if ! write_snapshot "$outfile" required emit_system_inventory; then
+      soft_warn "Package export failed for $OS_ID. Keeping previous inventories."
+      return 0
     fi
     log_ok "saved: $(format_path "$outfile")"
 
@@ -318,7 +376,7 @@ export_packages() {
 
     # Create excludes template if missing (one-time)
     if [[ ! -f "$excludes" ]]; then
-      cat > "$excludes" <<'EXCL'
+      save "$excludes" required cat <<'EXCL'
 # Regex patterns (one per line) to EXCLUDE from universal candidates
 # Tweak to your preference. Examples below aim to drop OS/base/system bits.
 ^(kernel|grub2|systemd|glibc|linux-firmware|microcode_ctl|dracut.*|anaconda.*)$
@@ -331,33 +389,16 @@ export_packages() {
 .*firmware$
 # Add more lines to exclude additional packages
 EXCL
-      log_info "created excludes template: $(format_path "$excludes")"
+      [[ -f $excludes ]] || return 0
     fi
 
-    # Build candidate: start with filtered current OS list
-    local tmp1
-    tmp1=$(mktemp)
-    if [[ -s "$outfile" ]]; then
-      if [[ -s "$excludes" ]]; then
-        grep -Ev -f "$excludes" "$outfile" | sort -u > "$tmp1" || { soft_warn "Failed to apply excludes while generating universal candidate"; : > "$tmp1"; }
-      else
-        sort -u "$outfile" > "$tmp1"
-      fi
-    fi
-
-    # Union with existing curated universal (if any), without overwriting it
-    if [[ -f "$universal" && -s "$universal" ]]; then
-      sort -u "$tmp1" "$universal" > "$candidate"
-    else
-      mv "$tmp1" "$candidate"
-    fi
-    rm -f "$tmp1" 2>/dev/null || true
-
-    log_ok "saved: $(format_path "$candidate")"
-    log_info "promote command: cp -f '$(format_path "$candidate")' '$(format_path "$universal")'"
-    if [[ "$export_ok" != true ]]; then
-      soft_warn "Package export finished with issues; review '$outfile' carefully"
-    fi
+    emit_candidate() {
+      {
+        grep -Ev -f "$excludes" "$outfile" || [[ $? == 1 ]] || return 1
+        if [[ -s $universal ]]; then cat "$universal"; fi
+      } | sort -u
+    }
+    save "$candidate" list emit_candidate
   fi
 }
 
@@ -365,17 +406,19 @@ EXCL
 backup_dconf() { # out_file
   local out_file="$1"
   if ! command -v dconf >/dev/null 2>&1; then log_warn "skip dconf backup: tool not found"; return 0; fi
-  mkdir_p "$(dirname "$out_file")"
-  if [[ "$DRY_RUN" == true ]]; then
-    log_dry "save dconf dump: $(format_path "$out_file")"
-  else
-    dconf dump / > "$out_file" 2>/dev/null || true
-    log_ok "saved: $(format_path "$out_file")"
-  fi
+  save "$out_file" required dconf dump /
 }
 
 # --- Backup per DE ---
-backup_gnome()   { backup_dconf "$NON_STOW_DIR/gnome/gnome-settings.dconf"; }
+backup_gnome() {
+  local helper
+  helper="$(dirname "${BASH_SOURCE[0]}")/scripts/gnome-extensions.sh"
+  if DOTFILES_DIR="$DOTFILES_DIR" DRY_RUN="$DRY_RUN" bash "$helper" backup; then
+    backup_dconf "$NON_STOW_DIR/gnome/gnome-settings.dconf"
+  else
+    soft_warn "GNOME inventory unavailable. Keeping previous GNOME backup."
+  fi
+}
 # Back up current system or configuration state into snapshot files.
 backup_cinnamon(){ backup_dconf "$NON_STOW_DIR/cinnamon/cinnamon-settings.dconf"; }
 # Back up current system or configuration state into snapshot files.
@@ -387,19 +430,14 @@ backup_xfce() {
   local src="$HOME/.config/xfce4"
   local outdir="$NON_STOW_DIR/xfce/.config/xfce4"
   if [[ ! -d "$src" ]]; then log_warn "skip Xfce backup: source not found"; return 0; fi
-  mkdir_p "$outdir"
   copy_tree "$src" "$outdir"
-  log_ok "saved: $(format_path "$outdir")"
 }
 # Back up current system or configuration state into snapshot files.
 backup_kde() {
   local plasmoids_src="$HOME/.local/share/plasma/plasmoids"
   local plasmoids_out="$NON_STOW_DIR/kde/plasmoids"
-  mkdir_p "$NON_STOW_DIR/kde"
   if [[ -d "$plasmoids_src" ]]; then
-    mkdir_p "$plasmoids_out"
     copy_tree "$plasmoids_src" "$plasmoids_out"
-    log_ok "saved: $(format_path "$plasmoids_out")"
   else
     log_warn "skip KDE plasmoids backup: source not found"
   fi
@@ -409,115 +447,90 @@ backup_kde() {
 
 # --- Dev backups: Python ---
 backup_python() {
-  local base="$NON_STOW_DIR/dev/python"
-  local venv_out="$base/venvs"
-  mkdir_p "$base" && mkdir_p "$venv_out"
-
-  # Global Python3 site-packages
-  if command -v python3 >/dev/null 2>&1 && python3 -m pip --version >/dev/null 2>&1; then
-    local req="$base/global-requirements-python3.txt"
-    if [[ "$DRY_RUN" == true ]]; then
-      log_dry "save python globals: $(format_path "$req")"
-    else
-      python3 -m pip freeze > "$req" 2>/dev/null || soft_warn "python3 -m pip freeze failed"
-      log_ok "saved: $(format_path "$req")"
-    fi
+  local base="$NON_STOW_DIR/dev/python" root vdir
+  if command -v python3 >/dev/null && python3 -m pip --version >/dev/null 2>&1; then
+    save "$base/global-requirements-python3.txt" list python3 -m pip freeze
   else
     log_warn "skip python global backup: python3/pip not found"
   fi
-
-  # pyenv versions list
-  if command -v pyenv >/dev/null 2>&1; then
-    local pe="$base/pyenv-versions.txt"
-    if [[ "$DRY_RUN" == true ]]; then
-      log_dry "save pyenv versions: $(format_path "$pe")"
-    else
-      pyenv versions --bare > "$pe" 2>/dev/null || soft_warn "pyenv versions export failed"
-      log_ok "saved: $(format_path "$pe")"
-    fi
+  if command -v pyenv >/dev/null; then
+    save "$base/pyenv-versions.txt" list pyenv versions --bare
   fi
-
-  # Common virtualenv locations
-  local roots=("$HOME/.virtualenvs" "$HOME/.venvs" "$HOME/venvs")
-  for r in "${roots[@]}"; do
-    [[ -d "$r" ]] || continue
-    shopt -s nullglob
-    for vdir in "$r"/*; do
-      [[ -d "$vdir" && -x "$vdir/bin/pip" ]] || continue
-      local name
-      name=$(basename "$vdir")
-      local out="$venv_out/${name}-requirements.txt"
-      if [[ "$DRY_RUN" == true ]]; then
-        log_dry "save venv requirements ($name): $(format_path "$out")"
-      else
-        "$vdir/bin/pip" freeze > "$out" 2>/dev/null || soft_warn "Venv freeze failed: $name"
-        log_ok "saved: $(format_path "$out")"
-      fi
+  for root in "$HOME/.virtualenvs" "$HOME/.venvs" "$HOME/venvs"; do
+    for vdir in "$root"/*; do
+      [[ -x "$vdir/bin/pip" ]] || continue
+      save "$base/venvs/${vdir##*/}-requirements.txt" list "$vdir/bin/pip" freeze
     done
-    shopt -u nullglob
   done
-
-  # Single-project venvs at $HOME (common names)
-  for single in "$HOME/.venv" "$HOME/venv"; do
-    if [[ -d "$single" && -x "$single/bin/pip" ]]; then
-      local out
-      out="$venv_out/$(basename "$single")-requirements.txt"
-      if [[ "$DRY_RUN" == true ]]; then
-        log_dry "save venv requirements ($(basename "$single")): $(format_path "$out")"
-      else
-        "$single/bin/pip" freeze > "$out" 2>/dev/null || soft_warn "Venv freeze failed: $(basename "$single")"
-        log_ok "saved: $(format_path "$out")"
-      fi
-    fi
+  for vdir in "$HOME/.venv" "$HOME/venv"; do
+    [[ -x "$vdir/bin/pip" ]] || continue
+    save "$base/venvs/${vdir##*/}-requirements.txt" list "$vdir/bin/pip" freeze
   done
 }
 
-# --- Dev backups: Node/NPM ---
+emit_flatpak() {
+  flatpak list --app --columns=ref,origin,installation |
+    awk -F '\t' 'NF != 3 || !$1 || !$3 {exit 1} {print}' | LC_ALL=C sort -u
+}
+
+emit_uv() {
+  uv tool list --color never | awk '
+    /^- / || /^  / || /^$/ {next}
+    $2 ~ /^v[0-9]/ {print $1 "==" substr($2,2); next}
+    {exit 1}' | LC_ALL=C sort -u
+}
+
+emit_pipx() {
+  pipx list --json | python3 -c '
+import json, sys
+tools = json.load(sys.stdin)["venvs"]
+for key in sorted(tools):
+    pkg = tools[key]["metadata"]["main_package"]
+    name, version = pkg["package"], pkg["package_version"]
+    if not name or not version:
+        raise ValueError("Missing pipx package or version")
+    print(f"{name}=={version}")'
+}
+
+backup_inventory() {
+  local tool=$1 file=$2
+  if command -v "$tool" >/dev/null; then
+    save "$NON_STOW_DIR/$file" list "emit_$tool"
+  else
+    log_warn "skip $tool inventory: tool not found"
+  fi
+}
+
+emit_npm() {
+  npm ls -g --depth=0 --json | node -e '
+    const data = JSON.parse(require("fs").readFileSync(0, "utf8"));
+    const deps = data.dependencies || {};
+    if (data.error || Array.isArray(deps) || typeof deps !== "object")
+      throw Error("Invalid npm inventory");
+    for (const name of Object.keys(deps).sort()) {
+      const version = deps[name].version;
+      if (!version || !/^(@[\w.-]+\/)?[\w.-]+$/.test(name) || !/^[\w.+-]+$/.test(version))
+        throw Error("Invalid npm package or version: " + name);
+      console.log(name + "@" + version);
+    }'
+}
+
+emit_node_versions() {
+  local root
+  for root in "$HOME/.nvm/versions/node" "$HOME/.fnm/node-versions" "$HOME/.asdf/installs/nodejs"; do
+    [[ -d $root ]] || continue
+    find "$root" -mindepth 1 -maxdepth 1 -type d -exec basename {} \; || return 1
+  done | sort -u
+}
+
 backup_node() {
   local base="$NON_STOW_DIR/dev/node"
-  mkdir_p "$base"
-
-  # Node current version
-  if command -v node >/dev/null 2>&1; then
-    if [[ "$DRY_RUN" == true ]]; then
-      log_dry "save node version: $(format_path "$base/node-current-version.txt")"
-    else
-      node -v > "$base/node-current-version.txt" 2>/dev/null || soft_warn "Failed to detect current Node version"
-      log_ok "saved: $(format_path "$base/node-current-version.txt")"
-    fi
+  if command -v node >/dev/null; then
+    save "$base/node-current-version.txt" required node -v
   fi
-
-  # Installed Node versions from common managers
-  local versions_file="$base/node-installed-versions.txt"
-  if [[ "$DRY_RUN" == true ]]; then
-    log_dry "save node installed versions: $(format_path "$versions_file")"
-  else
-    : > "$versions_file"
-    # nvm directory listing
-    if [[ -d "$HOME/.nvm/versions/node" ]]; then
-      find "$HOME/.nvm/versions/node" -maxdepth 1 -mindepth 1 -type d -printf "%f\n" 2>/dev/null | sort -u >> "$versions_file" || soft_warn "Failed to enumerate nvm-installed Node versions"
-    fi
-    # fnm directory listing
-    if [[ -d "$HOME/.fnm/node-versions" ]]; then
-      find "$HOME/.fnm/node-versions" -maxdepth 1 -mindepth 1 -type d -printf "%f\n" 2>/dev/null | sort -u >> "$versions_file" || soft_warn "Failed to enumerate fnm-installed Node versions"
-    fi
-    # asdf directory listing
-    if [[ -d "$HOME/.asdf/installs/nodejs" ]]; then
-      find "$HOME/.asdf/installs/nodejs" -maxdepth 1 -mindepth 1 -type d -printf "%f\n" 2>/dev/null | sort -u >> "$versions_file" || soft_warn "Failed to enumerate asdf-installed Node versions"
-    fi
-    portable_delete_blank_lines "$versions_file" || soft_warn "Failed to remove blank lines from $versions_file"
-    [[ -s "$versions_file" ]] && log_ok "saved: $(format_path "$versions_file")" || rm -f "$versions_file" 2>/dev/null || true
-  fi
-
-  # Global npm packages
-  if command -v npm >/dev/null 2>&1; then
-    local npmlist="$base/npm-global-packages.txt"
-    if [[ "$DRY_RUN" == true ]]; then
-      log_dry "save npm globals: $(format_path "$npmlist")"
-    else
-      npm -g ls --depth=0 --parseable=true 2>/dev/null | tail -n +2 | xargs -n1 basename | sort -u > "$npmlist" || soft_warn "Failed to export npm global packages"
-      log_ok "saved: $(format_path "$npmlist")"
-    fi
+  save "$base/node-installed-versions.txt" optional emit_node_versions
+  if command -v npm >/dev/null; then
+    save "$base/npm-global-packages.txt" list emit_npm
   else
     log_warn "skip npm globals backup: npm not found"
   fi
@@ -527,7 +540,7 @@ backup_node() {
 emit_package_json_dependencies() { # package_json
   local package_json="$1"
   local js_parser
-  js_parser='const fs=require("fs"); const p=process.argv[1]; const j=JSON.parse(fs.readFileSync(p,"utf8")); const d=(j&&j.dependencies&&typeof j.dependencies==="object")?j.dependencies:{}; for (const [k,v] of Object.entries(d)) { console.log(`${k}@${v}`); }'
+  js_parser='const fs=require("fs"); const p=process.argv[1]; const j=JSON.parse(fs.readFileSync(p,"utf8")); const d=(j&&j.dependencies&&typeof j.dependencies==="object")?j.dependencies:{}; for (const [k,v] of Object.entries(d)) { console.log(k+"@"+v); }'
   [[ -f "$package_json" ]] || return 1
 
   if command -v jq >/dev/null 2>&1; then
@@ -547,149 +560,72 @@ emit_cargo_installed_crates() {
   cargo install --list 2>/dev/null | awk '/^[^[:space:]][^:]* v[^[:space:]]+:$/ {name=$1; ver=$2; sub(/^v/,"",ver); sub(/:$/,"",ver); print name "@" ver}'
 }
 
+emit_bun_globals() { emit_package_json_dependencies "$1" | sort -u; }
+
 # --- Dev backups: Bun ---
 backup_bun() {
-  local base="$NON_STOW_DIR/dev/bun"
-  local bun_global_dir="$HOME/.bun/install/global"
-  local bun_global_pkg="$bun_global_dir/package.json"
-  local bun_global_lock="$bun_global_dir/bun.lock"
-  local dep_out="$base/bun-global-packages.txt"
-  mkdir_p "$base"
-
-  if command -v bun >/dev/null 2>&1; then
-    if [[ "$DRY_RUN" == true ]]; then
-      log_dry "save bun version: $(format_path "$base/bun-version.txt")"
-    else
-      bun --version > "$base/bun-version.txt" 2>/dev/null || soft_warn "Failed to detect Bun version"
-      log_ok "saved: $(format_path "$base/bun-version.txt")"
+  local base="$NON_STOW_DIR/dev/bun" src="$HOME/.bun/install/global"
+  if command -v bun >/dev/null; then
+    save "$base/bun-version.txt" required bun --version
+  else
+    log_warn "skip Bun version: bun not found"
+  fi
+  if [[ -f $src/package.json ]]; then
+    local before=$SOFT_WARNINGS
+    save "$base/bun-global-packages.txt" list emit_bun_globals "$src/package.json"
+    if (( SOFT_WARNINGS == before )); then
+      copy_file "$src/package.json" "$base/package.json"
+      copy_file "$src/bun.lock" "$base/bun.lock"
     fi
   else
-    log_warn "skip Bun backup: bun not found"
-  fi
-
-  if [[ -f "$bun_global_pkg" ]]; then
-    copy_file "$bun_global_pkg" "$base/package.json"
-  else
-    log_warn "skip Bun global package.json: source not found"
-  fi
-  if [[ -f "$bun_global_lock" ]]; then
-    copy_file "$bun_global_lock" "$base/bun.lock"
-  else
-    log_warn "skip Bun global bun.lock: source not found"
-  fi
-
-  if [[ "$DRY_RUN" == true ]]; then
-    if [[ -f "$bun_global_pkg" ]]; then
-      log_dry "derive Bun globals list: $(format_path "$dep_out")"
-    fi
-    return 0
-  fi
-
-  if [[ -f "$base/package.json" ]]; then
-    local tmp
-    tmp=$(mktemp) || { soft_warn "Failed to create temp file for Bun dependency export"; return 0; }
-    if emit_package_json_dependencies "$base/package.json" > "$tmp"; then
-      portable_delete_blank_lines "$tmp" || true
-      if [[ -s "$tmp" ]]; then
-        sort -u "$tmp" > "$dep_out"
-        log_ok "saved: $(format_path "$dep_out")"
-      else
-        rm -f "$dep_out" 2>/dev/null || true
-        log_warn "skip Bun globals list: no dependencies found"
-      fi
-    else
-      soft_warn "Failed to parse Bun global package dependencies from $base/package.json"
-      rm -f "$dep_out" 2>/dev/null || true
-    fi
-    rm -f "$tmp" 2>/dev/null || true
+    log_warn "skip Bun globals: package.json not found"
   fi
 }
 
-# --- Dev backups: Rust ---
+emit_toolchains() { rustup toolchain list | awk '{print $1}' | sort -u; }
+emit_targets() { rustup target list --installed | sort -u; }
+
 backup_rust() {
-  local base="$NON_STOW_DIR/dev/rust"
-  mkdir_p "$base"
-
-  if command -v rustup >/dev/null 2>&1; then
-    if [[ "$DRY_RUN" == true ]]; then
-      log_dry "save rustup version: $(format_path "$base/rustup-version.txt")"
-      log_dry "save rustup toolchains: $(format_path "$base/rustup-toolchains.txt")"
-      log_dry "save rustup targets: $(format_path "$base/rustup-targets.txt")"
+  local base="$NON_STOW_DIR/dev/rust" tool
+  for tool in rustup rustc cargo; do
+    if command -v "$tool" >/dev/null; then
+      save "$base/$tool-version.txt" required "$tool" --version
     else
-      rustup --version > "$base/rustup-version.txt" 2>/dev/null || soft_warn "Failed to detect rustup version"
-      log_ok "saved: $(format_path "$base/rustup-version.txt")"
-
-      if rustup toolchain list 2>/dev/null | awk '{print $1}' | sort -u > "$base/rustup-toolchains.txt"; then
-        log_ok "saved: $(format_path "$base/rustup-toolchains.txt")"
-      else
-        soft_warn "Failed to export rustup toolchains"
-      fi
-
-      if rustup target list --installed 2>/dev/null | sort -u > "$base/rustup-targets.txt"; then
-        log_ok "saved: $(format_path "$base/rustup-targets.txt")"
-      else
-        soft_warn "Failed to export rustup installed targets"
-      fi
+      log_warn "skip $tool: tool not found"
     fi
-  else
-    log_warn "skip rustup backup: rustup not found"
+  done
+  if command -v rustup >/dev/null; then
+    save "$base/rustup-toolchains.txt" list emit_toolchains
+    save "$base/rustup-targets.txt" list emit_targets
   fi
-
-  if command -v rustc >/dev/null 2>&1; then
-    if [[ "$DRY_RUN" == true ]]; then
-      log_dry "save rustc version: $(format_path "$base/rustc-version.txt")"
-    else
-      rustc --version > "$base/rustc-version.txt" 2>/dev/null || soft_warn "Failed to detect rustc version"
-      log_ok "saved: $(format_path "$base/rustc-version.txt")"
-    fi
-  fi
-
-  if command -v cargo >/dev/null 2>&1; then
-    if [[ "$DRY_RUN" == true ]]; then
-      log_dry "save cargo version: $(format_path "$base/cargo-version.txt")"
-      log_dry "save cargo installed crates: $(format_path "$base/cargo-installed-crates.txt")"
-    else
-      cargo --version > "$base/cargo-version.txt" 2>/dev/null || soft_warn "Failed to detect cargo version"
-      log_ok "saved: $(format_path "$base/cargo-version.txt")"
-
-      if emit_cargo_installed_crates > "$base/cargo-installed-crates.txt"; then
-        if [[ -s "$base/cargo-installed-crates.txt" ]]; then
-          log_ok "saved: $(format_path "$base/cargo-installed-crates.txt")"
-        else
-          rm -f "$base/cargo-installed-crates.txt" 2>/dev/null || true
-          log_warn "skip cargo installed crates: none found"
-        fi
-      else
-        soft_warn "Failed to export cargo installed crates"
-        rm -f "$base/cargo-installed-crates.txt" 2>/dev/null || true
-      fi
-    fi
-  else
-    log_warn "skip cargo backup: cargo not found"
+  if command -v cargo >/dev/null; then
+    save "$base/cargo-installed-crates.txt" list emit_cargo_installed_crates
   fi
 }
 
 # --- Run tasks ---
-section "Packages"
-export_packages
-section "Python"
-backup_python
-section "Node"
-backup_node
-section "Bun"
-backup_bun
-section "Rust"
-backup_rust
-section "Desktop"
-case "$DE_ID" in
-  gnome)    backup_gnome ;;
-  cinnamon) backup_cinnamon ;;
-  mate)     backup_mate ;;
-  cosmic)   backup_cosmic ;;
-  xfce)     backup_xfce ;;
-  kde)      backup_kde ;;
-  *)        log_warn "skip desktop backup: '$DE_ID' not specifically supported" ;;
-esac
+backup_desktop() {
+  case "$DE_ID" in
+    gnome)    backup_gnome ;;
+    cinnamon) backup_cinnamon ;;
+    mate)     backup_mate ;;
+    cosmic)   backup_cosmic ;;
+    xfce)     backup_xfce ;;
+    kde)      backup_kde ;;
+    *)        log_warn "skip desktop backup: '$DE_ID' not specifically supported" ;;
+  esac
+}
+
+for name in $sections; do
+  [[ -z $selected || " $selected " == *" $name "* ]] || continue
+  section "$name"
+  case "$name" in
+    packages) export_packages ;;
+    flatpak) backup_inventory flatpak packages/flatpak-apps.tsv ;;
+    uv|pipx) backup_inventory "$name" "dev/python/$name-tools.txt" ;;
+    *) "backup_$name" ;;
+  esac
+done
 
 section "Summary"
 if [[ "$SOFT_WARNINGS" -gt 0 ]]; then

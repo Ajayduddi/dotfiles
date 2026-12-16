@@ -361,8 +361,8 @@ detect_system() {
 }
 
 setup_workspace() {
-    TMP_DIR=$(mktemp -d "${TMPDIR:-/tmp}/firewall-update.XXXXXX")
-    mkdir -p "$BACKUP_DIR" "$CACHE_DIR"
+    TMP_DIR=$(mktemp -d "${TMPDIR:-/tmp}/firewall-update.XXXXXX") || return 1
+    mkdir -p "$BACKUP_DIR" "$CACHE_DIR" || return 1
     chmod 700 "$BACKUP_DIR" "$CACHE_DIR" "$TMP_DIR"
 }
 
@@ -494,7 +494,7 @@ install_backend_packages() {
 write_backend_builder() {
     local builder_tmp="$TMP_DIR/pi-nft-blocklists-build"
 
-    cat > "$builder_tmp" <<'PYEOF'
+    cat > "$builder_tmp" <<'PYEOF' || return 1
 #!/usr/bin/env python3
 import ipaddress
 import re
@@ -506,6 +506,10 @@ SRC_DIR = Path('__SRC_DIR__')
 OUT = Path('__NFT_OUTPUT__')
 LOG = Path('__LOG_FILE__')
 TABLE = '__NFT_TABLE__'
+import sys
+render = sys.argv[1:2] == ['--render']
+if render:
+    SRC_DIR, OUT, LOG = map(Path, sys.argv[2:])
 NAMES = ['malware-blocklist', 'suspicious-blocklist']
 
 v4 = {name: set() for name in NAMES}
@@ -566,6 +570,8 @@ for path in sorted(SRC_DIR.iterdir() if SRC_DIR.exists() else []):
         skipped.append(f'{path}: parse failed: {exc}')
 
 OUT.parent.mkdir(parents=True, exist_ok=True)
+if any(not (v4[name] or v6[name]) for name in NAMES):
+    raise ValueError("Refusing to apply an empty blocklist")
 LOG.parent.mkdir(parents=True, exist_ok=True)
 
 def sort_key(item):
@@ -620,6 +626,8 @@ with LOG.open('w') as handle:
     for item in skipped[:1000]:
         handle.write(item + '\n')
 
+if render:
+    sys.exit(0)
 print(OUT)
 print(LOG.read_text())
 subprocess.run(['nft', '-c', '-f', str(OUT)], check=True)
@@ -632,9 +640,10 @@ PYEOF
         -e "s|__LOG_FILE__|$(sed_escape_replacement "$LOG_FILE")|g" \
         -e "s|__NFT_TABLE__|$(sed_escape_replacement "$NFT_TABLE")|g" \
         -e "s|__BUILDER__|$(sed_escape_replacement "$BUILDER")|g" \
-        "$builder_tmp"
-    chmod 0755 "$builder_tmp"
-    run_sudo install -m 0755 "$builder_tmp" "$BUILDER"
+        "$builder_tmp" || return 1
+    [[ ${1:-} != render ]] || return 0
+    chmod 0755 "$builder_tmp" || return 1
+    run_sudo install -m 0755 "$builder_tmp" "$BUILDER" || return 1
     if [ "$DRY_RUN" = true ]; then
         log_info "Would install builder: $BUILDER"
     else
@@ -645,7 +654,7 @@ PYEOF
 write_backend_service() {
     local service_tmp="$TMP_DIR/$SERVICE_NAME"
 
-    cat > "$service_tmp" <<EOF
+    cat > "$service_tmp" <<EOF || return 1
 [Unit]
 Description=Native nftables large blocklist sets
 Documentation=man:nft(8)
@@ -661,9 +670,9 @@ RemainAfterExit=yes
 WantedBy=multi-user.target
 EOF
 
-    run_sudo install -m 0644 "$service_tmp" "$SERVICE_FILE"
-    run_sudo systemctl daemon-reload
-    run_sudo systemctl enable "$SERVICE_NAME"
+    run_sudo install -m 0644 "$service_tmp" "$SERVICE_FILE" || return 1
+    run_sudo systemctl daemon-reload || return 1
+    run_sudo systemctl enable "$SERVICE_NAME" || return 1
     if [ "$DRY_RUN" = true ]; then
         log_info "Would install and enable service: $SERVICE_NAME"
     else
@@ -679,9 +688,9 @@ setup_backend() {
     log_info "System: $OS_NAME ($OS_FAMILY), package manager: $PACKAGE_MANAGER, firewall manager: $FIREWALL_MANAGER"
 
     install_backend_packages || return 1
-    run_sudo install -d -m 0755 "$SRC_DIR"
-    run_sudo install -d -m 0755 "$CONFIG_DIR"
-    run_sudo install -d -m 0755 "$(dirname "$LOG_FILE")"
+    run_sudo install -d -m 0755 "$SRC_DIR" || return 1
+    run_sudo install -d -m 0755 "$CONFIG_DIR" || return 1
+    run_sudo install -d -m 0755 "$(dirname "$LOG_FILE")" || return 1
     write_backend_builder || return 1
     write_backend_service || return 1
 
@@ -991,7 +1000,7 @@ download_and_prepare_category() {
         fi
     done < "$sources_file"
 
-    normalize_candidates "$candidates" "$output"
+    normalize_candidates "$candidates" "$output" || return 1
     count=$(wc -l < "$output" 2>/dev/null || printf "0")
     log_info "Prepared $count $category entries"
 }
@@ -1000,27 +1009,29 @@ prepare_blocklists() {
     log_section "Download And Normalize"
     load_source_lists || return 1
 
-    download_and_prepare_category "malware" "$TMP_DIR/malware.sources"
-    download_and_prepare_category "suspicious" "$TMP_DIR/suspicious.sources"
+    download_and_prepare_category "malware" "$TMP_DIR/malware.sources" || return 1
+    download_and_prepare_category "suspicious" "$TMP_DIR/suspicious.sources" || return 1
 
     MALWARE_COUNT=$(wc -l < "$TMP_DIR/malware-blocklist.txt" 2>/dev/null || printf "0")
     SUSPICIOUS_COUNT=$(wc -l < "$TMP_DIR/suspicious-blocklist.txt" 2>/dev/null || printf "0")
 
     if [ "$MALWARE_COUNT" -lt "$MIN_IPS_THRESHOLD" ]; then
         log_warn "Malware list has only $MALWARE_COUNT entries"
-        if [ "$FORCE" = false ] && [ "$AUTO_UPDATE" = false ]; then
+        if [ "$FORCE" = false ]; then
+            [ "$AUTO_UPDATE" = false ] || return 1
             confirm_action "Continue with a low malware entry count?" || return 1
         fi
     fi
 
     if [ "$SUSPICIOUS_COUNT" -lt "$MIN_IPS_THRESHOLD" ]; then
         log_warn "Suspicious list has only $SUSPICIOUS_COUNT entries"
-        if [ "$FORCE" = false ] && [ "$AUTO_UPDATE" = false ]; then
+        if [ "$FORCE" = false ]; then
+            [ "$AUTO_UPDATE" = false ] || return 1
             confirm_action "Continue with a low suspicious entry count?" || return 1
         fi
     fi
 
-    if [ $((MALWARE_COUNT + SUSPICIOUS_COUNT)) -eq 0 ]; then
+    if [ "$MALWARE_COUNT" -eq 0 ] || [ "$SUSPICIOUS_COUNT" -eq 0 ]; then
         log_critical "No valid blocklist entries were prepared; refusing to install empty lists"
         return 1
     fi
@@ -1032,89 +1043,17 @@ prepare_blocklists() {
     fi
 }
 
-backup_existing_sources() {
-    local stamp backup_path
-    stamp=$(date +%Y%m%d_%H%M%S)
-    backup_path="$BACKUP_DIR/pi-nft-blocklists-src-$stamp"
-
-    log_section "Backup"
-    if [ "$DRY_RUN" = true ]; then
-        log_debug "Would back up $SRC_DIR to $backup_path"
-        return 0
-    fi
-
-    mkdir -p "$backup_path"
-    chmod 700 "$backup_path"
-
-    if run_sudo test -d "$SRC_DIR"; then
-        run_sudo cp -a "$SRC_DIR/." "$backup_path/" 2>/dev/null || {
-            log_warn "Could not copy all existing source files into $backup_path"
-            return 0
-        }
-        log_info "Backed up existing source files to $backup_path"
-    else
-        log_info "No existing source directory to back up"
-    fi
-}
-
 install_sources() {
-    local malware_src="$TMP_DIR/malware-blocklist.txt"
-    local suspicious_src="$TMP_DIR/suspicious-blocklist.txt"
-
-    log_section "Install Sources"
+    log_section "Stage, validate and apply blocklists"
     if [ "$DRY_RUN" = true ]; then
-        log_info "Would install source files into $SRC_DIR"
-        if [ "$REPLACE_MANAGED_SOURCES" = true ]; then
-            log_info "Would replace existing malware/suspicious source files in $SRC_DIR"
-        else
-            log_info "Would preserve existing extra source files in $SRC_DIR"
-        fi
-        log_info "Malware entries: $MALWARE_COUNT"
-        log_info "Suspicious entries: $SUSPICIOUS_COUNT"
+        log_info "Would validate and apply $MALWARE_COUNT malware and $SUSPICIOUS_COUNT suspicious entries"
         return 0
     fi
-
-    run_sudo install -d -m 0755 "$SRC_DIR"
-    run_sudo install -m 0644 "$malware_src" "$SRC_DIR/malware-blocklist.txt.new"
-    run_sudo install -m 0644 "$suspicious_src" "$SRC_DIR/suspicious-blocklist.txt.new"
-
-    if [ "$REPLACE_MANAGED_SOURCES" = true ]; then
-        run_sudo find "$SRC_DIR" -maxdepth 1 -type f '(' -iname '*malware*' -o -iname '*suspicious*' ')' \
-            ! -name 'malware-blocklist.txt.new' \
-            ! -name 'suspicious-blocklist.txt.new' \
-            -delete
-    fi
-
-    run_sudo mv "$SRC_DIR/malware-blocklist.txt.new" "$SRC_DIR/malware-blocklist.txt"
-    run_sudo mv "$SRC_DIR/suspicious-blocklist.txt.new" "$SRC_DIR/suspicious-blocklist.txt"
-
-    log_info "Installed source files under $SRC_DIR"
-}
-
-apply_native_blocklists() {
-    log_section "Apply Native nftables Blocklists"
-
-    if [ "$DRY_RUN" = true ]; then
-        log_info "Would run $BUILDER"
-        if [ "$RESTART_SERVICE" = true ]; then
-            log_info "Would restart $SERVICE_NAME"
-        else
-            log_info "Would skip service restart"
-        fi
-        return 0
-    fi
-
-    run_sudo "$BUILDER"
-    log_info "Builder completed"
-
-    if [ "$RESTART_SERVICE" = true ]; then
-        run_sudo systemctl restart "$SERVICE_NAME"
-        log_info "Restarted $SERVICE_NAME"
-    elif systemctl is-enabled "$SERVICE_NAME" >/dev/null 2>&1; then
-        log_debug "$SERVICE_NAME is enabled for boot persistence"
-    else
-        log_warn "$SERVICE_NAME is not enabled. Enable it if blocklists should persist across boot."
-    fi
+    write_backend_builder render || return 1
+    run_sudo python3 -I "$(dirname "${BASH_SOURCE[0]}")/firewall-transaction.py" \
+        "$TMP_DIR" "$SRC_DIR" "$NFT_OUTPUT" "$LOG_FILE" "$NFT_TABLE" "$SERVICE_NAME" \
+        "$REPLACE_MANAGED_SOURCES" "$RESTART_SERVICE" || return 1
+    log_info "Installed and verified native blocklists"
 }
 
 backup_firewalld_legacy_state() {
@@ -1352,7 +1291,7 @@ main() {
     trap cleanup EXIT
     load_config
     parse_arguments "$@" || return 1
-    setup_workspace
+    setup_workspace || return 1
 
     if [ "$SETUP_BACKEND" = true ]; then
         setup_backend
@@ -1374,9 +1313,9 @@ main() {
         prepare_blocklists || rc=1
     fi
     if [ "$rc" -eq 0 ]; then
-        backup_existing_sources || rc=1
         install_sources || rc=1
-        apply_native_blocklists || rc=1
+    fi
+    if [ "$rc" -eq 0 ] && [ "$DRY_RUN" != true ]; then
         cleanup_legacy_firewalld || true
         verify_state || true
         generate_report || true

@@ -53,7 +53,7 @@ infra-backup/restore-pre-snapshot-*/
 **/.ssh/
 **/.gnupg/
 **/.aws/
-**/.docker/config.json
+**/.docker/
 **/.netrc
 **/.pgpass
 **/.npmrc

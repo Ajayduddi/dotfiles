@@ -76,11 +76,33 @@ Use it before pushing:
 bash scripts/pre-push-safety-scan.sh
 ```
 
-You can also enable the repo-managed pre-push hook:
+You can also enable the repo-managed commit and push hooks:
 
 ```bash
 git config core.hooksPath .githooks
-chmod +x .githooks/pre-push scripts/pre-push-safety-scan.sh
+chmod +x .githooks/pre-commit .githooks/pre-push
 ```
 
 This reminder is preventive guidance and does not replace private vulnerability reporting.
+
+## Local safeguards
+
+Enable the hooks in each clone. They require Python 3 and check the staged
+blobs and outgoing commits, including intermediate revisions. Missing tools
+or failed scans stop the operation. The manual scan also checks unignored
+working files. Pattern checks can miss secrets, especially in binary files.
+If a real key has been published, revoke or rotate it immediately.
+
+The Homebrew, Starship, nvm, Bun, rustup and Lerd bootstrap scripts require
+curl and sha256sum or shasum. Their initial hashes came from HTTPS downloads.
+If an installer changes, review its source and upstream release provenance
+before updating its SHA-256 in `scripts/installer-pins.txt`. These hashes cover
+only the installer scripts. Later downloads depend on each upstream tool.
+
+Firewall updates check the staged rules and recovery snapshot before applying
+changes. The updater retains the previous sources, table snapshot and files in
+`.last-good` beside the backend source directory. If rollback fails, inspect
+the reported private transaction directory before retrying. A failed service
+restart may leave the unit failed even if the rules were restored.
+
+Run `bash scripts/check-security.sh` for isolated regression checks.

@@ -37,6 +37,8 @@ show_help() {
 
 Purpose:
   Restore OS packages from non_stow package lists quickly and safely.
+  Verify Lerd first. Setup failures block package installation in both modes.
+  On Linux, set up the Docker client on Podman and exclude Docker Engine packages.
   Default mode is compatibility-first: continue on failures and report missing.
 
 Usage:
@@ -188,6 +190,10 @@ load_packages() {
     line="${line%%#*}"
     pkg="$(printf '%s' "$line" | xargs)"
     [[ -z "$pkg" ]] && continue
+    if [[ $OS_ID != mac ]] && docker_managed_package "$pkg"; then
+      log_info "Skipping $pkg (Docker CLI on Podman is managed separately)"
+      continue
+    fi
     PACKAGES+=("$pkg")
   done < "$pkg_file"
 }
@@ -439,13 +445,29 @@ main() {
   section "Input"
   PKG_FILE="$(get_package_file)"
   [[ -z "$PKG_FILE" ]] && { log_warn "no package file mapping for OS '$OS_ID'"; return 1; }
-  [[ ! -f "$PKG_FILE" ]] && { log_warn "package file not found: $(format_path "$PKG_FILE")"; return 1; }
+  if [[ ! -f $PKG_FILE ]]; then
+    log_warn "No package inventory for $OS_ID. Use bash restore-dotfiles.sh --only docker for standalone Linux setup."
+    return 1
+  fi
 
+  local scripts
+  scripts="$(dirname "${BASH_SOURCE[0]}")/scripts"
+  # shellcheck source=scripts/docker-packages.sh
+  source "$scripts/docker-packages.sh" || die "Missing Docker package filter"
   load_packages "$PKG_FILE"
   REQUESTED_COUNT="${#PACKAGES[@]}"
   log_info "package-file: $(format_path "$PKG_FILE")"
   log_info "requested: $REQUESTED_COUNT"
-  (( REQUESTED_COUNT == 0 )) && { log_warn "package list is empty"; return 0; }
+
+  section "Lerd"
+  DRY_RUN="$DRY_RUN" bash "$(dirname "${BASH_SOURCE[0]}")/scripts/ensure-lerd.sh" ||
+    die "Lerd setup failed. No software packages were restored."
+
+  if [[ $OS_ID != mac ]]; then
+    section "Docker CLI on Podman"
+    DRY_RUN="$DRY_RUN" bash "$scripts/docker-podman.sh" || die "Docker CLI setup failed"
+  fi
+  (( REQUESTED_COUNT == 0 )) && { log_info "No remaining packages"; return 0; }
 
   section "Preflight"
   preflight_auth || return 1

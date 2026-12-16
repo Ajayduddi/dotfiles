@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Dotfiles restore script using a stow-first workflow and non_stow restore artifacts.
-# Primary stages: repo metadata refresh, tool bootstrap, stow apply, dev runtime restore, desktop restore.
+# Reuse local files, bootstrap missing tools, then restore selected sections.
 # Safety model: supports --dry-run and defaults to warning/continue except for critical restore prerequisites.
 
 set -euo pipefail
@@ -27,106 +27,55 @@ DEFAULT_BRANCH="${BRANCH:-linux_stow}"
 NON_STOW_DIR="$DOTFILES_DIR/non_stow"
 DRY_RUN=${DRY_RUN:-false}
 STOW_ADOPT=${STOW_ADOPT:-false}
-BACKUP_DIR="${BACKUP_DIR:-$HOME/.dotfiles_backup/$(date +%Y%m%d_%H%M%S)}"
+BACKUP_DIR="${BACKUP_DIR:-$HOME/.dotfiles_backup}"
 SKIP_RECLONE=${SKIP_RECLONE:-false}
-RECLONE_META_BACKUP=${RECLONE_META_BACKUP:-true}
-META_BACKUP_DIR="${META_BACKUP_DIR:-$HOME/.dotfiles_backup/reclone-metadata}"
+RESUME=false
+SELECTED=""
+verified_install() {
+  DRY_RUN="$DRY_RUN" bash "$(dirname "${BASH_SOURCE[0]}")/scripts/verified-installer.sh" "$@"
+}
+SECTIONS="lerd tools docker stow shell flatpak python uv pipx node bun rust desktop"
+STOW_PACKAGES="bash config fonts git icons nano ranger starship themes tmux zsh"
+if [[ $(uname -s) == Linux ]]; then STOW_PACKAGES+=" docker"; fi
+STATE_ROOT="${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles/restore"
+WARNED=false
 
-# --- CLI Args ---
 show_help() {
-    cat <<'HELP'
-🔧 DOTFILES RESTORE (Stow-First)
-Restore your user environment from $HOME/.dotfiles and non_stow backups.
+  cat <<EOF
+Usage: bash restore-dotfiles.sh [--dry-run|-n] [--only LIST] [--resume] [--skip-reclone]
+Existing checkouts are always reused. A missing or empty target is cloned.
+  --only LIST     Comma-separated or repeated, defaults to all sections
+                  $SECTIONS
+  --resume        Skip previously successful sections with unchanged inputs
+  --skip-reclone  Require an existing local directory, never clone
+  --dry-run, -n   Preview without applying changes or writing checkpoints
+  --help, -h      Show this help
 
-WHAT THIS DOES:
-  1) Re-clones git metadata for your dotfiles repo (replaces only .git)
-     - Optional backup of old .git metadata before replacement
-  2) Ensures required tools and applies GNU Stow packages to $HOME
-     - Best-effort installs Homebrew on macOS when missing
-     - Best-effort installs Starship binary when missing
-  3) Restores non_stow developer environment backups:
-     - Python, Node, Bun, Rust (best-effort, warning on failures)
-     - Missing runtimes may be auto-installed when backup metadata exists
-  4) Restores desktop settings (when available):
-     - GNOME/Cinnamon/MATE/COSMIC via dconf
-     - KDE plasmoids, Xfce config tree
-
-BEHAVIOR:
-  - Default flow is non-destructive for stow symlinks.
-  - Package-manager system reinstall is intentionally not done here.
-  - Use --dry-run to preview every planned action.
-
-USAGE:
-  restore-dotfiles.sh [--dry-run|-n] [--skip-reclone] [--help|-h]
-
-OPTIONS:
-  --dry-run, -n  Show what would be done without making changes
-  --skip-reclone Skip the git metadata re-clone step and use existing repo state
-  --help,   -h   Show this help message and exit
-
-ENVIRONMENT VARIABLES:
-  DOTFILES_DIR  Target dotfiles directory (default: $HOME/.dotfiles)
-  REPO_URL      Git repository URL (default: https://github.com/Ajayduddi/dotfiles.git)
-  BRANCH        Branch to clone (default: linux_stow)
-  NO_EMOJI      true/false (true = hide emoji icons, default: true)
-  DRY_RUN       true/false to force dry-run (default: false)
-  STOW_ADOPT    true/false to use 'stow --adopt' and absorb existing files into the repo (default: false)
-  SKIP_RECLONE  true/false to skip replacing .git metadata (default: false)
-  RECLONE_META_BACKUP true/false to back up existing .git before replacement (default: true)
-
-WHAT GETS STOWED:
-  - Every top-level directory in the repo root is considered a stow package, except:
-    .git, non_stow, wallpapers, .github, .zencoder
-
-WHAT GETS RESTORED FROM non_stow (if present):
-  - Developer environments:
-    Python, Node, Bun, Rust
-  - GNOME/Cinnamon/MATE/COSMIC: dconf dump file
-  - KDE: ~/.local/share/plasma/plasmoids
-  - Xfce: ~/.config/xfce4
-
-REQUIREMENTS:
-  - Network access to clone the repo (normal mode)
-  - Network access may be needed for Homebrew bootstrap on macOS
-  - sudo privileges to install GNU Stow (if it's missing in normal mode)
-
-EXAMPLES:
-  # Full restore
-  bash restore-dotfiles.sh
-
-  # Preview only
-  bash restore-dotfiles.sh --dry-run
-
-  # Keep existing git metadata and reuse current repo state
-  bash restore-dotfiles.sh --skip-reclone
-
-  # Adopt existing files into stow-managed packages when conflicts occur
-  STOW_ADOPT=true bash restore-dotfiles.sh
-
-  # Override source repo/branch
-  REPO_URL="https://github.com/Ajayduddi/dotfiles.git" BRANCH="linux_stow" bash restore-dotfiles.sh
-HELP
+DOTFILES_DIR defaults to ~/.dotfiles. REPO_URL and BRANCH select the initial clone.
+STOW_ADOPT=true backs up conflicts under BACKUP_DIR (default ~/.dotfiles_backup)
+before adoption. DRY_RUN=true and SKIP_RECLONE=true mirror their flags.
+Flatpak and developer restores check Lerd first, even with --resume.
+Linux: --only docker sets up Docker CLI, Compose and Buildx over rootless Podman.
+System package lists are handled separately by restore_packages.sh.
+EOF
 }
 
-# Parse CLI flags and update runtime options used by the script.
 parse_args() {
-  while [[ $# -gt 0 ]]; do
+  local list name
+  while (($#)); do
     case "$1" in
-      --dry-run|-n)
-        DRY_RUN=true
-        ;;
-      --skip-reclone)
-        SKIP_RECLONE=true
-        ;;
-      --help|-h)
-        show_help
-        exit 0
-        ;;
-      *)
-        err "Unknown option: $1"
-        show_help
-        exit 1
-        ;;
+      --dry-run|-n) DRY_RUN=true ;;
+      --skip-reclone) SKIP_RECLONE=true ;;
+      --resume) RESUME=true ;;
+      --only|--only=*)
+        if [[ $1 == --only ]]; then shift; list=${1:-}; else list=${1#*=}; fi
+        [[ $list =~ ^[a-z]+(,[a-z]+)*$ ]] || { err "Expected --only SECTION[,SECTION...]"; exit 2; }
+        for name in ${list//,/ }; do
+          [[ " $SECTIONS " == *" $name "* ]] || { err "Unknown section $name. Choose from $SECTIONS"; exit 2; }
+          SELECTED+=" $name"
+        done ;;
+      --help|-h) show_help; exit 0 ;;
+      *) err "Unknown option: $1"; exit 2 ;;
     esac
     shift
   done
@@ -166,7 +115,8 @@ log()     { echo "[INFO] $(format_message "$*")"; }
 # Emit a structured log line for this severity level.
 log_ok()  { echo "[OK] $(format_message "$*")"; }
 # Emit a formatted log line for status, warnings, errors, or dry-run output.
-warn()    { echo "[WARN] $(format_message "$*")"; }
+warn() { WARNED=true; echo "[WARN] $(format_message "$*")" >&2; }
+skip() { log "Skipped: $*"; exit 20; }
 # Emit a formatted log line for status, warnings, errors, or dry-run output.
 err()     { echo "[ERROR] $*"; }
 # Emit a formatted log line for status, warnings, errors, or dry-run output.
@@ -183,6 +133,7 @@ _detect_os() {
   if command -v dnf >/dev/null 2>&1; then echo fedora; return; fi
   if command -v apt-get >/dev/null 2>&1; then
     if [[ -r /etc/os-release ]]; then
+      # shellcheck disable=SC1091
       . /etc/os-release
       case "${ID:-}" in
         kali) echo kali; return ;;
@@ -224,81 +175,21 @@ log "desktop: $DE_ID"
 log "mode: $([[ "$DRY_RUN" == true ]] && echo dry-run || echo apply)"
 log "skip-reclone: $SKIP_RECLONE"
 
-# --- Ensure base dir ---
-if [[ "$DRY_RUN" == true ]]; then
-  [[ -d "$DOTFILES_DIR" ]] || would "mkdir -p '$DOTFILES_DIR'"
+# Never replace an existing checkout, index or working tree.
+if [[ -d $DOTFILES_DIR && -n $(ls -A "$DOTFILES_DIR") ]]; then
+  log "Using existing files in $DOTFILES_DIR"
+elif [[ $SKIP_RECLONE == true ]]; then
+  err "Local dotfiles unavailable at $DOTFILES_DIR"
+  exit 1
+elif [[ $DRY_RUN == true ]]; then
+  would "Clone $REPO_URL branch $DEFAULT_BRANCH to $DOTFILES_DIR. Preview again after cloning."
+  exit 0
 else
-  mkdir -p "$DOTFILES_DIR"
+  git clone --branch "$DEFAULT_BRANCH" -- "$REPO_URL" "$DOTFILES_DIR"
 fi
-
-# Git is required by this script (used to clone the repo and install plugins)
-if ! command -v git >/dev/null 2>&1; then
-  if [[ "$DRY_RUN" == true ]]; then
-    would "Install git (git is required to clone dotfiles and plugins)"
-  else
-    err "git is required but not found. Please install git and re-run."
-    exit 1
-  fi
-fi
-
-# Back up current system or configuration state into snapshot files.
-backup_existing_git_metadata() {
-  local git_dir="$DOTFILES_DIR/.git"
-  if [[ ! -d "$git_dir" ]]; then
-    return 0
-  fi
-  if [[ "$RECLONE_META_BACKUP" != true ]]; then
-    return 0
-  fi
-
-  local stamp out_file
-  stamp=$(date +%Y%m%d_%H%M%S)
-  out_file="$META_BACKUP_DIR/dotfiles-git-metadata-$stamp.tar.gz"
-
-  if [[ "$DRY_RUN" == true ]]; then
-    would "mkdir -p '$META_BACKUP_DIR'"
-    would "tar -C '$DOTFILES_DIR' -czf '$out_file' '.git'"
-    return 0
-  fi
-
-  mkdir -p "$META_BACKUP_DIR"
-  if command -v tar >/dev/null 2>&1; then
-    if tar -C "$DOTFILES_DIR" -czf "$out_file" .git 2>/dev/null; then
-      log_ok "saved: $(format_path "$out_file")"
-    else
-      warn "Failed to back up existing git metadata"
-    fi
-  else
-    warn "tar not found; skipping git metadata backup"
-  fi
-}
-
-# --- Reclone linux_stow branch (replace .git only) ---
-section "Repo"
-if [[ "$SKIP_RECLONE" == true ]]; then
-  log "Skipping re-clone step as requested"
-else
-  if [[ "$DRY_RUN" == true ]]; then
-    would "git clone --branch '$DEFAULT_BRANCH' --depth 1 '$REPO_URL' <temp>"
-    would "Replace $DOTFILES_DIR/.git with the one from clone (leave files intact)"
-    backup_existing_git_metadata
-  else
-    log "Re-cloning dotfiles from $REPO_URL (branch: $DEFAULT_BRANCH) -> $DOTFILES_DIR"
-    TMP_CLONE="$(mktemp -d)"
-    trap 'rm -rf "$TMP_CLONE"' EXIT INT TERM
-    if ! git clone --branch "$DEFAULT_BRANCH" --depth 1 "$REPO_URL" "$TMP_CLONE/repo"; then
-      err "Failed to clone repository. Aborting."; exit 1
-    fi
-    backup_existing_git_metadata
-    rm -rf "$DOTFILES_DIR/.git" 2>/dev/null || true
-    mv "$TMP_CLONE/repo/.git" "$DOTFILES_DIR/.git"
-    (
-      cd "$DOTFILES_DIR"
-      git reset --hard HEAD >/dev/null 2>&1 || true
-    )
-    log_ok "repo ready: $(format_path "$DOTFILES_DIR")"
-  fi
-fi
+# Bootstrap tools installed for this user are also visible in later sections.
+export PATH="$PATH:$HOME/.local/bin:$HOME/.bun/bin:$HOME/.cargo/bin"
+if [[ $OS_ID == mac ]]; then export PATH="$PATH:/opt/homebrew/bin:/usr/local/bin"; fi
 
 # --- Install required tools (stow + zsh) ---
 install_tools() {
@@ -349,22 +240,8 @@ ensure_homebrew_runtime() {
   fi
 
   log "homebrew not found; attempting bootstrap install"
-  if [[ "$DRY_RUN" == true ]]; then
-    would "NONINTERACTIVE=1 /bin/bash -c \"\$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)\""
-    would "NONINTERACTIVE=1 /bin/bash -c \"\$(wget -qO- https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)\"  # fallback when curl missing"
-    would "export PATH='/opt/homebrew/bin:/usr/local/bin:\$PATH'"
-    return 0
-  fi
-
-  if command -v curl >/dev/null 2>&1; then
-    NONINTERACTIVE=1 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)" \
-      || warn "homebrew installer via curl failed"
-  elif command -v wget >/dev/null 2>&1; then
-    NONINTERACTIVE=1 /bin/bash -c "$(wget -qO- https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)" \
-      || warn "homebrew installer via wget failed"
-  else
-    warn "Neither curl nor wget found; cannot bootstrap homebrew"
-  fi
+  NONINTERACTIVE=1 verified_install homebrew || return 1
+  [[ $DRY_RUN != true ]] || return 0
 
   refresh_homebrew_path
 
@@ -425,28 +302,8 @@ ensure_starship_runtime() {
 
   # Install required packages or runtimes for this restore/workflow stage.
   install_starship_fallback() {
-    if [[ "$DRY_RUN" == true ]]; then
-      would "curl -fsSL https://starship.rs/install.sh | sh -s -- -y -b '$HOME/.local/bin'"
-      would "wget -qO- https://starship.rs/install.sh | sh -s -- -y -b '$HOME/.local/bin'  # fallback when curl missing"
-      would "export PATH='$HOME/.local/bin:$PATH'"
-      return 0
-    fi
-
-    mkdir -p "$HOME/.local/bin"
-    if command -v curl >/dev/null 2>&1; then
-      if ! curl -fsSL https://starship.rs/install.sh | sh -s -- -y -b "$HOME/.local/bin"; then
-        warn "starship installer via curl failed"
-        return 1
-      fi
-    elif command -v wget >/dev/null 2>&1; then
-      if ! wget -qO- https://starship.rs/install.sh | sh -s -- -y -b "$HOME/.local/bin"; then
-        warn "starship installer via wget failed"
-        return 1
-      fi
-    else
-      warn "Neither curl nor wget found; cannot run starship installer fallback"
-      return 1
-    fi
+    if [[ $DRY_RUN != true ]]; then mkdir -p "$HOME/.local/bin" || return 1; fi
+    verified_install starship -y -b "$HOME/.local/bin" || return 1
     refresh_starship_path
     return 0
   }
@@ -476,108 +333,90 @@ ensure_starship_runtime() {
   fi
 }
 
-# If either stow or zsh is missing, offer to install both (dry-run respects would/skip)
-section "Tools"
-ensure_homebrew_runtime
-if ! command -v stow >/dev/null 2>&1 || ! command -v zsh >/dev/null 2>&1; then
-  if [[ "$DRY_RUN" == true ]]; then
-    would "Install stow and zsh"
-  else
-    install_tools
-    if ! command -v stow >/dev/null 2>&1; then
-      err "stow not installed; please install manually"
-      exit 1
-    fi
-    if ! command -v zsh >/dev/null 2>&1; then
-      warn "zsh not installed; some features may not work"
+restore_tools() {
+  ensure_homebrew_runtime
+  if ! command -v stow >/dev/null 2>&1 || ! command -v zsh >/dev/null 2>&1; then
+    if [[ "$DRY_RUN" == true ]]; then
+      would "Install stow and zsh"
+    else
+      install_tools
+      if ! command -v stow >/dev/null 2>&1; then
+        err "stow not installed; please install manually"
+        exit 1
+      fi
+      if ! command -v zsh >/dev/null 2>&1; then
+        warn "zsh not installed; some features may not work"
+      fi
     fi
   fi
-fi
-ensure_starship_runtime
-log_ok "tools ready"
+  ensure_starship_runtime
+}
 
-# --- Stow packages (repo root only) ---
-run_stow_in() { # base_dir
-  local base="$1"
-  [[ ! -d "$base" ]] && return 0
-  shopt -s dotglob nullglob
-  local pkgs=()
-  for d in "$base"/*; do
-    [[ -d "$d" ]] || continue
-    case "$(basename "$d")" in
-      .git|non_stow|wallpapers|.github|.zencoder|scripts) continue ;;
-    esac
-    pkgs+=("$(basename "$d")")
-  done
-  shopt -u dotglob nullglob
-  if ((${#pkgs[@]}==0)); then log "No stow packages found at $base. Skipping stow."; return 0; fi
-  log "Stowing from $base: ${pkgs[*]}"
-  (
-    cd "$base"
-    for p in "${pkgs[@]}"; do
-      # When files already exist in $HOME, stow may fail with conflicts.
-      # If STOW_ADOPT=true, we use --adopt to let stow move existing files into the repo tree.
-      if [[ "$DRY_RUN" == true ]]; then
-        if [[ "$STOW_ADOPT" == true ]]; then
-          would "mkdir -p '$BACKUP_DIR' && stow --adopt -R -v 1 -t '$HOME' '$p'"
-        else
-          would "stow -R -v 1 -t '$HOME' '$p'"
-        fi
+# A conflicting file can replace the repository copy during adoption. Preserve both.
+backup_conflicts() {
+  local package=$1 source rel target side path
+  local root="$DOTFILES_DIR/$package"
+  [[ -n $adoption_dir ]] || {
+    mkdir -p "$BACKUP_DIR" || return 1
+    adoption_dir=$(mktemp -d "$BACKUP_DIR/stow.XXXXXXXX") || return 1
+    log "Stow backup: $adoption_dir"
+  }
+  find "$root" -mindepth 1 -print0 > "$adoption_dir/paths" || return 1
+  while IFS= read -r -d '' source; do
+    rel=${source#"$root/"}
+    target="$HOME/$rel"
+    [[ -e $target || -L $target ]] || continue
+    [[ -L $target && $target -ef $source ]] && continue
+    if [[ -d $source && ! -L $source ]]; then
+      if [[ -d $target && ! -L $target ]]; then continue; fi
+      warn "Unexpected directory conflict at $target"
+      return 1
+    fi
+    if [[ -d $target || -L $target || ! -f $target ]]; then
+      warn "Refusing to adopt non-regular target $target"
+      return 1
+    fi
+    [[ $target -ef $source ]] && continue
+    for side in home repo; do
+      path="$adoption_dir/$side/$package/$rel"
+      mkdir -p "$(dirname "$path")" || return 1
+      if [[ $side == home ]]; then
+        cp -a "$target" "$path" || return 1
       else
-        if [[ "$STOW_ADOPT" == true ]]; then
-          log "Applying stow with --adopt for package: $p"
-          # Create a backup of any files that stow might modify by copying from HOME to BACKUP_DIR
-          mkdir -p "$BACKUP_DIR"
-          # Note: stow --adopt relocates real files into repo; we rely on git status to review changes
-          if ! stow --adopt -R -v 1 -t "$HOME" "$p"; then
-            warn "Stow --adopt failed for package: $p"
-          fi
-        else
-          if ! stow -R -v 1 -t "$HOME" "$p"; then
-            warn "Stow failed for package: $p (consider re-running with STOW_ADOPT=true)"
-          fi
-        fi
+        cp -a "$source" "$path" || return 1
       fi
     done
-  )
-}
-section "Stow"
-run_stow_in "$DOTFILES_DIR"
-
-# Install required packages or runtimes for this restore/workflow stage.
-install_zsh_plugins() {
-  local ZSH_CUSTOM="${DOTFILES_DIR}/zsh/.oh-my-zsh/custom"
-  local plugins_dir="$ZSH_CUSTOM/plugins"
-
-  if [[ "$DRY_RUN" == true ]]; then
-    would "git clone zsh-autosuggestions to $plugins_dir/zsh-autosuggestions"
-    would "git clone zsh-syntax-highlighting to $plugins_dir/zsh-syntax-highlighting"
-    return
-  fi
-
-  mkdir -p "$plugins_dir"
-  if [[ ! -d "$plugins_dir/zsh-autosuggestions" ]]; then
-    if ! git clone https://github.com/zsh-users/zsh-autosuggestions "$plugins_dir/zsh-autosuggestions"; then
-      warn "Failed to clone zsh-autosuggestions into $plugins_dir"
-    else
-      log "Installed zsh-autosuggestions into $plugins_dir/zsh-autosuggestions"
-    fi
-  else
-    log "zsh-autosuggestions already present in dotfiles"
-  fi
-
-  if [[ ! -d "$plugins_dir/zsh-syntax-highlighting" ]]; then
-    if ! git clone https://github.com/zsh-users/zsh-syntax-highlighting "$plugins_dir/zsh-syntax-highlighting"; then
-      warn "Failed to clone zsh-syntax-highlighting into $plugins_dir"
-    else
-      log "Installed zsh-syntax-highlighting into $plugins_dir/zsh-syntax-highlighting"
-    fi
-  else
-    log "zsh-syntax-highlighting already present in dotfiles"
-  fi
+  done < "$adoption_dir/paths"
+  rm -f "$adoption_dir/paths"
 }
 
-install_zsh_plugins
+restore_stow() {
+  local p adoption_dir="" count=0
+  local opts=()
+  if [[ $STOW_ADOPT == true ]]; then opts+=(--adopt); fi
+  for p in $STOW_PACKAGES; do
+    [[ -d "$DOTFILES_DIR/$p" && ! -L "$DOTFILES_DIR/$p" ]] || continue
+    count=$((count + 1))
+    # Never adopt registry credentials or fold the whole Docker directory.
+    if [[ $p == docker ]]; then
+      if [[ " $SELECTED " == *" stow "* && " $SELECTED " != *" docker "* ]]; then
+        restore_docker --stow-only
+      fi
+      continue
+    fi
+    if [[ $DRY_RUN == true ]]; then
+      if [[ $STOW_ADOPT == true ]]; then would "Back up conflicts for $p under $BACKUP_DIR"; fi
+      would "stow -d $DOTFILES_DIR ${opts[*]:+--adopt }-R -t $HOME $p"
+      continue
+    fi
+    if [[ $STOW_ADOPT == true ]] && ! backup_conflicts "$p"; then
+      warn "Backup failed. Refusing adoption for $p."
+      return 1
+    fi
+    stow -d "$DOTFILES_DIR" "${opts[@]}" -R -t "$HOME" "$p" || warn "Stow failed for $p"
+  done
+  if (( count == 0 )); then skip "No Stow packages found"; fi
+}
 
 # Return computed metadata or resolved paths needed by later stages.
 get_current_login_shell() {
@@ -611,28 +450,126 @@ sync_tree_with_fallback() { # src dst label
   fi
 }
 
-if command -v zsh >/dev/null 2>&1; then
-  CURRENT_SHELL=$(get_current_login_shell)
-  ZSH_PATH=$(command -v zsh)
-  if [[ "$CURRENT_SHELL" != "$ZSH_PATH" ]]; then
-    if [[ "$DRY_RUN" == true ]]; then
-      would "chsh -s $ZSH_PATH"
-      log "Please log out/in to activate zsh"
-    else
-      chsh -s "$ZSH_PATH" || warn "chsh failed; you may need to run it manually"
-      log "Shell changed to zsh. Log out/login to activate."
+restore_shell() {
+  if command -v zsh >/dev/null 2>&1; then
+    CURRENT_SHELL=$(get_current_login_shell)
+    ZSH_PATH=$(command -v zsh)
+    if [[ "$CURRENT_SHELL" != "$ZSH_PATH" ]]; then
+      if [[ "$DRY_RUN" == true ]]; then
+        would "chsh -s $ZSH_PATH"
+        log "Please log out/in to activate zsh"
+      else
+        if chsh -s "$ZSH_PATH"; then log "Log out and back in to activate Zsh"; else warn "chsh failed"; fi
+      fi
     fi
+  else
+    warn "Zsh is not installed. Skipping shell change."
   fi
-else
-  warn "Zsh is not installed. Skipping plugin installation and shell change."
-fi
+}
 
-# NOTE: package restoration from non_stow/packages is intentionally omitted
-# from this (production) script. Package installation is potentially destructive
-# and requires elevated privileges — keep package lists in non_stow for manual
-# review or for an alternate automation script that you control.
+restore_lerd() {
+  DRY_RUN="$DRY_RUN" bash "$(dirname "${BASH_SOURCE[0]}")/scripts/ensure-lerd.sh"
+}
 
-# --- Restore developer environments ---
+restore_docker() {
+  [[ $(uname -s) == Linux ]] || skip "Podman Docker setup is Linux-only"
+  local helper
+  helper="$(dirname "${BASH_SOURCE[0]}")/scripts/docker-podman.sh"
+  DOTFILES_DIR="$DOTFILES_DIR" DRY_RUN="$DRY_RUN" BACKUP_DIR="$BACKUP_DIR" bash "$helper" "$@"
+}
+
+# Bootstrap only managers with a nonempty inventory in a selected section.
+ensure_inventory_manager() {
+  local manager=$1 cmd=()
+  command -v "$manager" >/dev/null && return 0
+  case "$OS_ID" in
+    fedora) cmd=(sudo dnf install -y) ;;
+    debian|ubuntu|kali) cmd=(sudo apt-get install -y) ;;
+    arch) cmd=(sudo pacman -S --needed --noconfirm) ;;
+    opensuse) cmd=(sudo zypper install -y) ;;
+    mac) if [[ $manager != flatpak ]]; then cmd=(brew install); fi ;;
+  esac
+  if (( ${#cmd[@]} == 0 )); then
+    warn "Install $manager before restoring this inventory"
+    return 1
+  fi
+  if [[ $DRY_RUN == true ]]; then
+    would "${cmd[*]} $manager"
+  elif ! "${cmd[@]}" "$manager" || ! command -v "$manager" >/dev/null; then
+    warn "Cannot bootstrap $manager. Install it manually and retry with --resume."
+    return 1
+  fi
+}
+
+restore_flatpak() {
+  local file="$NON_STOW_DIR/packages/flatpak-apps.tsv" ref origin scope extra flag installed
+  [[ -s $file ]] || skip "No Flatpak apps"
+  ensure_inventory_manager flatpak
+  installed=""
+  if command -v flatpak >/dev/null; then
+    installed=$(flatpak list --app --columns=ref,installation)
+  fi
+  while IFS=$'\t' read -r ref origin scope extra || [[ -n $ref ]]; do
+    [[ -z $ref || $ref == '#'* ]] && continue
+    if [[ ! $ref =~ ^[a-zA-Z0-9_][a-zA-Z0-9_.-]+/[a-zA-Z0-9_]+/[a-zA-Z0-9_.-]+$ ||
+          ! $origin =~ ^[a-zA-Z0-9_][a-zA-Z0-9_.-]*$ || ! $scope =~ ^[a-zA-Z0-9_][a-zA-Z0-9_.-]*$ || -n $extra ]]; then
+      warn "Invalid Flatpak record for $ref"; continue
+    fi
+    if grep -Fxq -- "$ref"$'\t'"$scope" <<< "$installed"; then
+      log "Already installed: $ref ($scope)"; continue
+    fi
+    case $scope in
+      user|system) flag="--$scope" ;;
+      *) flag="--installation=$scope" ;;
+    esac
+    if [[ $DRY_RUN == true ]]; then would "flatpak install $flag -y $origin $ref"
+    else flatpak install "$flag" -y "$origin" "$ref" </dev/null || warn "Cannot install $ref. Check remote $origin ($scope)."; fi
+  done < "$file"
+}
+
+restore_python_tools() {
+  local manager=$1 file="$NON_STOW_DIR/dev/python/$1-tools.txt" installed spec name
+  [[ -s $file ]] || skip "No $manager tools"
+  ensure_inventory_manager "$manager"
+  if ! command -v "$manager" >/dev/null; then
+    installed=""
+  elif [[ $manager == uv ]]; then
+    installed=$(uv tool list --color never | awk '$2 ~ /^v[0-9]/ {print $1 "==" substr($2,2)}')
+  else
+    installed=$(pipx list --json | python3 -c '
+import json, sys
+for item in json.load(sys.stdin)["venvs"].values():
+    pkg = item["metadata"]["main_package"]
+    print(pkg["package"] + "==" + pkg["package_version"])')
+  fi
+  while IFS= read -r spec || [[ -n $spec ]]; do
+    [[ -z $spec || $spec == '#'* ]] && continue
+    if [[ ! $spec =~ ^[a-zA-Z0-9_][a-zA-Z0-9_.-]*==[a-zA-Z0-9_.+-]+$ ]]; then
+      warn "Invalid $manager tool specification: $spec"; continue
+    fi
+    if grep -Fxq -- "$spec" <<< "$installed"; then log "Already installed: $spec"; continue; fi
+    name=${spec%%==*}
+    local cmd=()
+    if [[ $manager == uv ]]; then cmd=(uv tool install); else cmd=(pipx install); fi
+    if grep -Fxq -- "$name" < <(cut -d= -f1 <<< "$installed"); then cmd+=(--force); fi
+    if [[ $DRY_RUN == true ]]; then would "${cmd[*]} $spec"
+    else "${cmd[@]}" "$spec" </dev/null || warn "Failed to restore $manager tool $spec"; fi
+  done < "$file"
+}
+restore_uv() { restore_python_tools uv; }
+restore_pipx() { restore_python_tools pipx; }
+
+# pip already skips satisfied requirements. Avoid invoking it for empty lists.
+restore_pyenv() {
+  local version
+  while IFS= read -r version || [[ -n $version ]]; do
+    [[ -z $version || $version == system || $version == '#'* ]] && continue
+    if [[ ! $version =~ ^[a-zA-Z0-9][a-zA-Z0-9_.-]*$ ]]; then warn "Invalid pyenv version $version"; continue; fi
+    if [[ $DRY_RUN == true ]]; then would "pyenv install -s $version"
+    else pyenv install -s "$version" </dev/null || warn "Cannot restore pyenv $version"; fi
+  done < "$1"
+}
+
 restore_python() {
   local base="$NON_STOW_DIR/dev/python"
   local venv_specs_dir="$base/venvs"
@@ -643,6 +580,10 @@ restore_python() {
   if [[ -d "$venv_specs_dir" ]] && compgen -G "$venv_specs_dir/*-requirements.txt" >/dev/null; then
     has_metadata=true
   fi
+  if [[ -s $base/pyenv-versions.txt ]]; then
+    if command -v pyenv >/dev/null; then restore_pyenv "$base/pyenv-versions.txt"
+    else warn "pyenv is needed to restore saved Python versions"; fi
+  elif [[ $has_metadata != true ]]; then skip "No Python backup"; fi
 
   # Ensure required runtime/tooling is available; warn/continue when allowed.
   ensure_python_runtime() {
@@ -708,7 +649,7 @@ restore_python() {
   fi
 
   # Restore global Python packages (user site)
-  if [[ -f "$req" ]]; then
+  if [[ -s "$req" ]]; then
     if command -v python3 >/dev/null 2>&1 && python3 -m pip --version >/dev/null 2>&1; then
       if [[ "$DRY_RUN" == true ]]; then
         would "python3 -m pip install --user -r '$req'"
@@ -765,39 +706,22 @@ restore_node() {
   local npmlist="$base/npm-global-packages.txt"
   local current_version_file="$base/node-current-version.txt"
 
-  ## nvm installer helper (top-level, safe)
+  if [[ ! -s $versions && ! -s $npmlist && ! -s $current_version_file ]]; then skip "No Node backup"; fi
   install_nvm() {
     if command -v nvm >/dev/null 2>&1; then
       log "nvm already installed."
       return 0
     fi
 
-    if [[ "$DRY_RUN" == true ]]; then
-      would "Install nvm official script (curl required)"
-      return 0
-    fi
-
-    if ! command -v curl >/dev/null 2>&1; then
-      warn "curl not found; cannot install nvm automatically. Please install curl or nvm manually."
-      return 1
-    fi
-
-    log "Installing nvm..."
-    if ! curl -fsSL https://raw.githubusercontent.com/nvm-sh/nvm/master/install.sh | bash; then
-      warn "nvm install script failed"
-      return 1
-    fi
-    return 0
+    verified_install nvm
   }
 
   # Source NVM scripts when available so `nvm` commands work in-process.
   source_nvm_if_present() {
-    export NVM_DIR="$HOME/.nvm"
-    if [ -s "$NVM_DIR/nvm.sh" ]; then
-      . "$NVM_DIR/nvm.sh" 2>/dev/null || true
-    fi
-    if [ -s "$NVM_DIR/bash_completion" ]; then
-      . "$NVM_DIR/bash_completion" 2>/dev/null || true
+    export NVM_DIR="${NVM_DIR:-$HOME/.nvm}"
+    if [[ $DRY_RUN != true && -s $NVM_DIR/nvm.sh ]]; then
+      # shellcheck disable=SC1091
+      . "$NVM_DIR/nvm.sh" --no-use
     fi
   }
 
@@ -858,73 +782,75 @@ restore_node() {
     return 0
   }
 
-  # Choose the best Node version to bootstrap from backup metadata.
-  pick_bootstrap_version() {
-    local ver=""
-    if [[ -f "$versions" ]]; then
-      while IFS= read -r ver || [[ -n "$ver" ]]; do
-        [[ -z "$ver" || "$ver" == \#* ]] && continue
-        printf '%s\n' "$ver"
-        return 0
+  local wanted="" ver current installed spec
+  if [[ -s $current_version_file ]]; then wanted=$(head -n 1 "$current_version_file"); fi
+  current=$(node -v 2>/dev/null || true)
+  if [[ -s $versions || -z $current || ( -n $wanted && ${current#v} != "${wanted#v}" ) ]]; then
+    source_nvm_if_present
+    if [[ -s $versions ]]; then
+      while IFS= read -r ver || [[ -n $ver ]]; do
+        [[ -z $ver || $ver == '#'* || ${ver#v} == "${wanted#v}" ]] && continue
+        ensure_node_version "$ver"
       done < "$versions"
     fi
-    if [[ -f "$current_version_file" ]]; then
-      ver=$(head -n 1 "$current_version_file" 2>/dev/null | tr -d '[:space:]')
-      [[ -n "$ver" ]] && { printf '%s\n' "$ver"; return 0; }
+    if [[ -n $wanted && $(node -v 2>/dev/null || true) != "v${wanted#v}" ]]; then
+      ensure_node_version "$wanted"
+      if [[ $DRY_RUN == true ]]; then would "Use Node $wanted for global packages"
+      elif command -v nvm >/dev/null; then nvm use "$wanted"
+      elif command -v fnm >/dev/null; then
+        # Use fnm's environment only for this restore section.
+        local fnm_env
+        fnm_env=$(fnm env --shell bash)
+        eval "$fnm_env"
+        fnm use "$wanted"
+      elif command -v asdf >/dev/null; then export ASDF_NODEJS_VERSION="${wanted#v}"; fi
+    elif [[ -z $current && -z $wanted ]]; then
+      ensure_node_manager
+      install_node_version ""
     fi
-    return 1
-  }
-
-  # Ensure required runtime/tooling is available; warn/continue when allowed.
-  ensure_node_runtime() {
-    local bootstrap_ver=""
-    if command -v node >/dev/null 2>&1 && command -v npm >/dev/null 2>&1; then
-      return 0
-    fi
-
-    install_nvm || true
-    source_nvm_if_present
-    bootstrap_ver="$(pick_bootstrap_version 2>/dev/null || true)"
-
-    if [[ -n "$bootstrap_ver" ]]; then
-      log "Node runtime missing; attempting install of $bootstrap_ver"
-    else
-      log "Node runtime missing; attempting default Node install"
-    fi
-    install_node_version "$bootstrap_ver" || true
-  }
-
-  # Ensure Node/npm exists before restore actions when missing.
-  if ! command -v node >/dev/null 2>&1 || ! command -v npm >/dev/null 2>&1; then
-    ensure_node_runtime
   fi
-
-  # Restore Node versions via nvm/fnm/asdf if version inventory exists.
-  if [[ -f "$versions" ]]; then
-    install_nvm || true
-    source_nvm_if_present
-    while IFS= read -r ver || [[ -n "$ver" ]]; do
-      [[ -z "$ver" || "$ver" == \#* ]] && continue
-      install_node_version "$ver" || true
-    done < "$versions"
+  if [[ $DRY_RUN != true && -n $wanted && $(node -v) != "v${wanted#v}" ]]; then
+    warn "Node $wanted is not active. Skipping global packages."; return 1
   fi
+  [[ -s $npmlist ]] || return 0
+  installed=""
+  if command -v npm >/dev/null && command -v node >/dev/null; then
+    installed=$(npm ls -g --depth=0 --json | node -e '
+      const deps=JSON.parse(require("fs").readFileSync(0,"utf8")).dependencies || {};
+      for (const [name,pkg] of Object.entries(deps)) console.log(name+"@"+pkg.version)')
+  fi
+  while IFS= read -r spec || [[ -n $spec ]]; do
+    [[ -z $spec || $spec == '#'* ]] && continue
+    if [[ ! $spec =~ ^(@[a-zA-Z0-9_.-]+/)?[a-zA-Z0-9_][a-zA-Z0-9_.-]*(@[a-zA-Z0-9.+_-]+)?$ ]]; then
+      warn "Invalid npm entry $spec"; continue
+    fi
+    if grep -Fxq -- "$spec" <<< "$installed" ||
+       grep -Fxq -- "$spec" < <(awk '{sub(/@[^@]*$/, ""); print}' <<< "$installed"); then
+      log "Already installed: $spec"; continue
+    fi
+    if [[ $DRY_RUN == true ]]; then would "npm install -g $spec"
+    else npm install -g "$spec" </dev/null || warn "Cannot install $spec"; fi
+  done < "$npmlist"
+}
 
-  # Restore npm global packages
-  if [[ -f "$npmlist" && -s "$npmlist" ]]; then
-    if ! command -v npm >/dev/null 2>&1; then
-      warn "npm missing before global restore; attempting Node runtime bootstrap"
-      ensure_node_runtime
-    fi
-    if command -v npm >/dev/null 2>&1; then
-      if [[ "$DRY_RUN" == true ]]; then
-        would "xargs -a '$npmlist' -r npm -g install"
-      else
-        log "Installing npm global packages"
-        xargs -a "$npmlist" -r npm -g install || warn "Some npm globals failed"
-      fi
-    else
-      warn "npm not found; cannot restore global packages"
-    fi
+ensure_node_manager() {
+  if ! command -v nvm >/dev/null && ! command -v fnm >/dev/null && ! command -v asdf >/dev/null; then
+    install_nvm
+    source_nvm_if_present
+  fi
+}
+
+ensure_node_version() {
+  local v=${1#v}
+  [[ $v =~ ^[0-9]+[.][0-9]+[.][0-9]+$ ]] || { warn "Invalid Node version $1"; return 1; }
+  if [[ $(node -v 2>/dev/null || true) == "v$v" ||
+        -x $HOME/.nvm/versions/node/v$v/bin/node ||
+        -x ${FNM_DIR:-$HOME/.local/share/fnm}/node-versions/v$v/installation/bin/node ||
+        -x $HOME/.asdf/installs/nodejs/$v/bin/node ]]; then
+    log "Node $v already installed"
+  else
+    ensure_node_manager
+    install_node_version "v$v"
   fi
 }
 
@@ -932,7 +858,7 @@ restore_node() {
 emit_package_json_dependencies() { # package_json
   local package_json="$1"
   local js_parser
-  js_parser='const fs=require("fs"); const p=process.argv[1]; const j=JSON.parse(fs.readFileSync(p,"utf8")); const d=(j&&j.dependencies&&typeof j.dependencies==="object")?j.dependencies:{}; for (const [k,v] of Object.entries(d)) { console.log(`${k}@${v}`); }'
+  js_parser='const fs=require("fs"); const p=process.argv[1]; const j=JSON.parse(fs.readFileSync(p,"utf8")); const d=(j&&j.dependencies&&typeof j.dependencies==="object")?j.dependencies:{}; for (const [k,v] of Object.entries(d)) { console.log(k+"@"+v); }'
   [[ -f "$package_json" ]] || return 1
 
   if command -v jq >/dev/null 2>&1; then
@@ -954,13 +880,17 @@ restore_bun() {
   local bun_pkgs_file="$base/bun-global-packages.txt"
   local bun_pkg_json="$base/package.json"
   local has_metadata=false
-  local dep_source="$bun_pkgs_file"
-  local dep_tmp=""
 
   [[ -f "$bun_ver_file" ]] && has_metadata=true
   [[ -f "$bun_pkgs_file" ]] && has_metadata=true
   [[ -f "$bun_pkg_json" ]] && has_metadata=true
-  [[ "$has_metadata" == true ]] || return 0
+  [[ "$has_metadata" == true ]] || skip "No Bun backup"
+  local saved_ver="" tag=""
+  if [[ -s $bun_ver_file ]]; then
+    saved_ver=$(head -n 1 "$bun_ver_file")
+    [[ $saved_ver =~ ^[0-9]+[.][0-9]+[.][0-9]+$ ]] || { warn "Invalid Bun version"; return 1; }
+    tag="bun-v$saved_ver"
+  fi
 
   # Ensure required runtime/tooling is available; warn/continue when allowed.
   ensure_bun_path() {
@@ -974,87 +904,42 @@ restore_bun() {
 
   # Install required packages or runtimes for this restore/workflow stage.
   install_bun_runtime() {
-    if command -v bun >/dev/null 2>&1; then
-      return 0
-    fi
-    if [[ "$DRY_RUN" == true ]]; then
-      would "Install Bun via official installer (curl/wget -> https://bun.sh/install)"
-      return 0
-    fi
-
-    if command -v curl >/dev/null 2>&1; then
-      if ! curl -fsSL https://bun.sh/install | bash; then
-        warn "Bun installation via curl failed"
-        return 1
-      fi
-    elif command -v wget >/dev/null 2>&1; then
-      if ! wget -qO- https://bun.sh/install | bash; then
-        warn "Bun installation via wget failed"
-        return 1
-      fi
-    else
-      warn "Neither curl nor wget found; cannot auto-install Bun"
-      return 1
-    fi
-    return 0
+    verified_install bun ${tag:+"$tag"}
   }
 
   ensure_bun_path
-  if ! command -v bun >/dev/null 2>&1; then
-    log "Bun metadata found; attempting to auto-install Bun"
-    install_bun_runtime || true
-    ensure_bun_path
-  fi
-
-  if [[ -f "$bun_ver_file" ]] && command -v bun >/dev/null 2>&1; then
-    local saved_ver current_ver
-    saved_ver=$(head -n 1 "$bun_ver_file" 2>/dev/null | tr -d '[:space:]')
-    current_ver=$(bun --version 2>/dev/null | head -n 1 | tr -d '[:space:]')
-    if [[ -n "$saved_ver" && -n "$current_ver" && "$saved_ver" != "$current_ver" ]]; then
-      warn "Bun version mismatch: backup=$saved_ver current=$current_ver"
+  if ! command -v bun >/dev/null || [[ -n $saved_ver && $(bun --version) != "$saved_ver" ]]; then
+    install_bun_runtime || return 1
+    if [[ $DRY_RUN != true && -n $saved_ver && $(bun --version) != "$saved_ver" ]]; then
+      warn "Bun $saved_ver is not active"; return 1
     fi
   fi
-
-  if [[ ! -s "$bun_pkgs_file" && -f "$bun_pkg_json" ]]; then
-    if [[ "$DRY_RUN" == true ]]; then
-      would "Generate Bun global package list from '$bun_pkg_json'"
-      dep_source="$bun_pkg_json"
-    else
-      dep_tmp=$(mktemp) || dep_tmp=""
-      if [[ -n "$dep_tmp" ]] && emit_package_json_dependencies "$bun_pkg_json" > "$dep_tmp"; then
-        if [[ -s "$dep_tmp" ]]; then
-          dep_source="$dep_tmp"
-        else
-          rm -f "$dep_tmp" 2>/dev/null || true
-          dep_tmp=""
-        fi
-      else
-        warn "Failed to parse Bun global dependencies from $bun_pkg_json"
-        rm -f "$dep_tmp" 2>/dev/null || true
-        dep_tmp=""
-      fi
+  local specs="" spec name current
+  if [[ -s $base/bun.lock && -s $bun_pkg_json ]] && command -v bun >/dev/null; then
+    specs=$(bun -e '
+      const fs = require("fs");
+      const lock = Bun.JSONC.parse(fs.readFileSync(process.argv[1], "utf8"));
+      const deps = JSON.parse(fs.readFileSync(process.argv[2], "utf8")).dependencies || {};
+      for (const [name,range] of Object.entries(deps)) {
+        const entry = lock.packages?.[name]?.[0];
+        console.log(entry?.startsWith(name+"@") ? entry : name+"@"+range);
+      }' "$base/bun.lock" "$bun_pkg_json")
+  elif [[ -s $bun_pkgs_file ]]; then specs=$(cat "$bun_pkgs_file")
+  elif [[ -f $bun_pkg_json ]]; then specs=$(emit_package_json_dependencies "$bun_pkg_json"); fi
+  while IFS= read -r spec || [[ -n $spec ]]; do
+    [[ -z $spec || $spec == '#'* ]] && continue
+    if [[ ! $spec =~ ^(@[a-zA-Z0-9_.-]+/)?[a-zA-Z0-9_][a-zA-Z0-9_.-]*(@[a-zA-Z0-9.^~+_-]+)?$ ]]; then
+      warn "Invalid Bun entry $spec"; continue
     fi
-  fi
-
-  if [[ "$DRY_RUN" == true ]]; then
-    if [[ -f "$bun_pkgs_file" ]]; then
-      would "Install Bun globals from '$bun_pkgs_file' via bun add -g"
-    elif [[ -f "$bun_pkg_json" ]]; then
-      would "Install Bun globals by reading top-level dependencies from '$bun_pkg_json'"
+    name=${spec%@*}
+    current="$BUN_INSTALL/install/global/node_modules/$name/package.json"
+    if [[ -f $current ]] && command -v bun >/dev/null &&
+       [[ $spec == "$name@$(bun -e 'console.log(JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")).version)' "$current")" ]]; then
+      log "Already installed: $spec"; continue
     fi
-  else
-    if ! command -v bun >/dev/null 2>&1; then
-      warn "bun not found; cannot restore Bun global packages"
-    elif [[ -f "$bun_pkgs_file" || -n "$dep_tmp" ]]; then
-      while IFS= read -r spec || [[ -n "$spec" ]]; do
-        [[ -z "$spec" || "$spec" == \#* ]] && continue
-        log "Installing Bun global package: $spec"
-        bun add -g "$spec" || warn "Failed to install Bun global package '$spec'"
-      done < "$dep_source"
-    fi
-  fi
-
-  rm -f "$dep_tmp" 2>/dev/null || true
+    if [[ $DRY_RUN == true ]]; then would "bun add -g $spec"
+    else bun add -g "$spec" </dev/null || warn "Cannot install $spec"; fi
+  done <<< "$specs"
 }
 
 # Restore saved state/artifacts back onto the current system.
@@ -1068,8 +953,7 @@ restore_rust() {
   [[ -f "$rustup_toolchains" ]] && has_metadata=true
   [[ -f "$rustup_targets" ]] && has_metadata=true
   [[ -f "$cargo_crates" ]] && has_metadata=true
-  [[ "$has_metadata" == true ]] || return 0
-
+  [[ "$has_metadata" == true || -s $base/rustc-version.txt ]] || skip "No Rust backup"
   # Ensure required runtime/tooling is available; warn/continue when allowed.
   ensure_cargo_path() {
     case ":$PATH:" in
@@ -1077,7 +961,7 @@ restore_rust() {
       *) export PATH="$HOME/.cargo/bin:$PATH" ;;
     esac
     if [[ -f "$HOME/.cargo/env" ]]; then
-      # shellcheck disable=SC1090
+      # shellcheck disable=SC1090,SC1091
       . "$HOME/.cargo/env" 2>/dev/null || true
     fi
   }
@@ -1087,27 +971,7 @@ restore_rust() {
     if command -v rustup >/dev/null 2>&1; then
       return 0
     fi
-    if [[ "$DRY_RUN" == true ]]; then
-      would "Install rustup via official installer (curl/wget -> https://sh.rustup.rs)"
-      would "Source '$HOME/.cargo/env' after install"
-      return 0
-    fi
-
-    if command -v curl >/dev/null 2>&1; then
-      if ! curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --no-modify-path; then
-        warn "rustup installation via curl failed"
-        return 1
-      fi
-    elif command -v wget >/dev/null 2>&1; then
-      if ! wget -qO- https://sh.rustup.rs | sh -s -- -y --no-modify-path; then
-        warn "rustup installation via wget failed"
-        return 1
-      fi
-    else
-      warn "Neither curl nor wget found; cannot auto-install rustup"
-      return 1
-    fi
-    return 0
+    verified_install rustup -y --no-modify-path
   }
 
   ensure_cargo_path
@@ -1116,77 +980,52 @@ restore_rust() {
     install_rustup_runtime || true
     ensure_cargo_path
   fi
-
-  if [[ -f "$rustup_toolchains" ]]; then
-    if [[ "$DRY_RUN" == true ]]; then
-      would "Install Rust toolchains from '$rustup_toolchains'"
-    elif command -v rustup >/dev/null 2>&1; then
-      while IFS= read -r toolchain || [[ -n "$toolchain" ]]; do
-        [[ -z "$toolchain" || "$toolchain" == \#* ]] && continue
-        log "Installing rustup toolchain: $toolchain"
-        rustup toolchain install "$toolchain" || warn "Failed to install rustup toolchain '$toolchain'"
-      done < "$rustup_toolchains"
-    else
-      warn "rustup not found; cannot restore toolchains"
-    fi
+  local installed="" targets="" crates="" toolchain target spec crate version pin=""
+  if command -v rustup >/dev/null; then
+    installed=$(rustup toolchain list | awk '{print $1}')
   fi
-
-  if [[ -f "$rustup_targets" ]]; then
-    if [[ "$DRY_RUN" == true ]]; then
-      would "Install Rust targets from '$rustup_targets'"
-    elif command -v rustup >/dev/null 2>&1; then
-      while IFS= read -r target || [[ -n "$target" ]]; do
-        [[ -z "$target" || "$target" == \#* ]] && continue
-        log "Installing rustup target: $target"
-        rustup target add "$target" || warn "Failed to install rustup target '$target'"
-      done < "$rustup_targets"
-    else
-      warn "rustup not found; cannot restore targets"
-    fi
-  fi
-
-  if [[ -f "$cargo_crates" ]]; then
-    if [[ "$DRY_RUN" == true ]]; then
-      would "Install cargo crates from '$cargo_crates'"
-    else
-      ensure_cargo_path
-      if command -v cargo >/dev/null 2>&1; then
-        while IFS= read -r spec || [[ -n "$spec" ]]; do
-          local crate version
-          [[ -z "$spec" || "$spec" == \#* ]] && continue
-          if [[ "$spec" == *@* ]]; then
-            crate="${spec%@*}"
-            version="${spec##*@}"
-          else
-            crate="$spec"
-            version=""
-          fi
-          if [[ -n "$version" ]]; then
-            log "Installing cargo crate: $crate@$version"
-            cargo install "$crate" --version "$version" || warn "Failed to install cargo crate '$crate@$version'"
-          else
-            log "Installing cargo crate: $crate"
-            cargo install "$crate" || warn "Failed to install cargo crate '$crate'"
-          fi
-        done < "$cargo_crates"
-      else
-        warn "cargo not found; cannot restore cargo-installed crates"
+  if [[ -s $base/rustc-version.txt ]]; then
+    pin=$(awk 'NR==1 && $1=="rustc" {print $2}' "$base/rustc-version.txt")
+    if [[ $pin =~ ^[0-9]+[.][0-9]+[.][0-9]+$ ]] && ! rustc --version 2>/dev/null | grep -Fq "rustc $pin "; then
+      if ! grep -Eq "^${pin//./[.]}(-|$)" <<< "$installed"; then
+        if [[ $DRY_RUN == true ]]; then would "rustup toolchain install $pin"
+        else rustup toolchain install "$pin"; fi
       fi
+      # Scope the exact compiler to this restore, leaving the user's default alone.
+      if [[ $DRY_RUN != true ]]; then export RUSTUP_TOOLCHAIN="$pin"; fi
     fi
+  fi
+  if [[ -s $rustup_toolchains ]]; then
+    while IFS= read -r toolchain || [[ -n $toolchain ]]; do
+      [[ -z $toolchain || $toolchain == '#'* ]] && continue
+      grep -Fxq -- "$toolchain" <<< "$installed" && continue
+      if [[ $DRY_RUN == true ]]; then would "rustup toolchain install $toolchain"
+      else rustup toolchain install "$toolchain" </dev/null || warn "Cannot install $toolchain"; fi
+    done < "$rustup_toolchains"
+  fi
+  if [[ -s $rustup_targets ]]; then
+    if command -v rustup >/dev/null; then targets=$(rustup target list --installed); fi
+    while IFS= read -r target || [[ -n $target ]]; do
+      [[ -z $target || $target == '#'* ]] && continue
+      grep -Fxq -- "$target" <<< "$targets" && continue
+      if [[ $DRY_RUN == true ]]; then would "rustup target add $target"
+      else rustup target add "$target" </dev/null || warn "Cannot install $target"; fi
+    done < "$rustup_targets"
+  fi
+  if [[ -s $cargo_crates ]]; then
+    if command -v cargo >/dev/null; then crates=$(cargo install --list | awk '/^[^ ]+ v/ {sub(/:$/, "", $2); print $1 "@" substr($2,2)}'); fi
+    while IFS= read -r spec || [[ -n $spec ]]; do
+      [[ -z $spec || $spec == '#'* ]] && continue
+      grep -Fxq -- "$spec" <<< "$crates" && continue
+      crate=${spec%@*}
+      version=""
+      if [[ $spec == *@* ]]; then version=${spec##*@}; fi
+      if [[ $DRY_RUN == true ]]; then would "cargo install $spec"
+      else cargo install "$crate" ${version:+--version "$version"} </dev/null || warn "Cannot install $spec"; fi
+    done < "$cargo_crates"
   fi
 }
 
-section "Python"
-restore_python
-section "Node"
-restore_node
-section "Bun"
-restore_bun
-section "Rust"
-restore_rust
-
-# --- Restore DE settings from non_stow backups ---
-section "Desktop"
 # Restore saved state/artifacts back onto the current system.
 restore_dconf() { # file label
   local file="$1" label="$2"
@@ -1222,16 +1061,121 @@ restore_kde() {
   fi
 }
 
-case "$DE_ID" in
-  gnome)    restore_dconf "$NON_STOW_DIR/gnome/gnome-settings.dconf" GNOME ;;
-  cinnamon) restore_dconf "$NON_STOW_DIR/cinnamon/cinnamon-settings.dconf" Cinnamon ;;
-  mate)     restore_dconf "$NON_STOW_DIR/mate/mate-settings.dconf" MATE ;;
-  cosmic)   restore_dconf "$NON_STOW_DIR/cosmic/cosmic-settings.dconf" COSMIC ;;
-  xfce)     restore_xfce ;;
-  kde)      restore_kde ;;
-  *)        : ;;
-esac
+restore_desktop() {
+  local helper="$DOTFILES_DIR/scripts/gnome-extensions.sh"
+  [[ -d $NON_STOW_DIR/$DE_ID ]] || skip "No desktop backup for $DE_ID"
+  case "$DE_ID" in
+    gnome)
+      # gext can enable newly installed extensions. Apply saved preferences and states afterwards.
+      DOTFILES_DIR="$DOTFILES_DIR" DRY_RUN="$DRY_RUN" bash "$helper" install ||
+        warn "GNOME extension installation incomplete. Retry in a GNOME session."
+      restore_dconf "$NON_STOW_DIR/gnome/gnome-settings.dconf" GNOME
+      DOTFILES_DIR="$DOTFILES_DIR" DRY_RUN="$DRY_RUN" bash "$helper" state ||
+        warn "Could not reconcile GNOME extension states. Retry after login."
+      ;;
+    cinnamon) restore_dconf "$NON_STOW_DIR/cinnamon/cinnamon-settings.dconf" Cinnamon ;;
+    mate)     restore_dconf "$NON_STOW_DIR/mate/mate-settings.dconf" MATE ;;
+    cosmic)   restore_dconf "$NON_STOW_DIR/cosmic/cosmic-settings.dconf" COSMIC ;;
+    xfce)     restore_xfce ;;
+    kde)      restore_kde ;;
+    *) skip "Unsupported desktop $DE_ID" ;;
+  esac
+}
 
+# Checkpoints belong to this user, checkout and section. Changed inputs invalidate them.
+state_key=$(printf '%s\n' "$DOTFILES_DIR" "$HOME" | cksum | awk '{print $1}')
+state_dir="$STATE_ROOT/$state_key"
+checkpoint_key() {
+  local stage=$1 file
+  printf '%s\n' "$stage" "$OS_ID" "$DE_ID" "$STOW_ADOPT" "$DOTFILES_DIR"
+  cksum "${BASH_SOURCE[0]}"
+  case $stage in
+    flatpak) file="$NON_STOW_DIR/packages/flatpak-apps.tsv" ;;
+    uv|pipx) file="$NON_STOW_DIR/dev/python/$stage-tools.txt" ;;
+    python|node|bun|rust) file="$NON_STOW_DIR/dev/$stage" ;;
+    desktop)
+      file="$NON_STOW_DIR/$DE_ID"
+      if [[ $DE_ID == gnome && -f $DOTFILES_DIR/scripts/gnome-extensions.sh ]]; then
+        cksum "$DOTFILES_DIR/scripts/gnome-extensions.sh"
+      fi ;;
+    stow)
+      for file in $STOW_PACKAGES; do
+        [[ -d $DOTFILES_DIR/$file ]] || continue
+        find "$DOTFILES_DIR/$file" -type l -exec ls -ld {} +
+        find "$DOTFILES_DIR/$file" -type f -exec cksum {} +
+      done
+      return 0 ;;
+    *) return 0 ;;
+  esac
+  if [[ -e $file ]]; then find "$file" -type f -exec cksum {} +; fi
+}
+
+success="" failed="" skipped="" planned=""
+run_section() {
+  local stage=$1 mark="$state_dir/$1" key="" rc tmp
+  section "$stage"
+  if [[ $stage != lerd && $stage != docker && ( $DRY_RUN != true || $RESUME == true ) ]]; then
+    key=$(checkpoint_key "$stage" | LC_ALL=C sort | cksum)
+    if [[ $RESUME == true && -f $mark && $(cat "$mark") == "$key" ]]; then
+      log "Skipping completed section $stage"
+      skipped+=" $stage"
+      return 0
+    fi
+  fi
+  if [[ $stage != lerd && $stage != docker && $DRY_RUN != true ]]; then
+    mkdir -p "$state_dir"
+    rm -f -- "$mark"
+  fi
+  # Isolate runtime PATH changes and capture failures without disabling errexit inside a stage.
+  set +e
+  (
+    set -e
+    WARNED=false
+    "restore_$stage"
+    if [[ $WARNED == true ]]; then exit 1; fi
+    exit 0
+  )
+  rc=$?
+  set -e
+  if (( rc == 130 || rc == 143 )); then
+    err "Interrupted during $stage. Retry with --resume."
+    exit "$rc"
+  fi
+  if [[ $stage == lerd && $rc != 0 ]]; then
+    failed+=" lerd"
+    err "Lerd is not ready. Package restoration stopped."
+  elif (( rc == 20 )); then skipped+=" $stage"
+  elif (( rc != 0 )); then failed+=" $stage"; err "$stage incomplete (exit $rc)"
+  elif [[ $DRY_RUN == true ]]; then planned+=" $stage"
+  elif [[ $stage == lerd || $stage == docker ]]; then success+=" $stage"
+  else
+    # Adoption changes the package contents, so checkpoint the adopted state.
+    if [[ $stage == stow && $STOW_ADOPT == true ]]; then
+      key=$(checkpoint_key "$stage" | LC_ALL=C sort | cksum)
+    fi
+    tmp=$(mktemp "$mark.XXXXXXXX")
+    printf '%s\n' "$key" > "$tmp"
+    mv -f "$tmp" "$mark"
+    success+=" $stage"
+  fi
+}
+
+# Setup is a live prerequisite, never a cached success. Stow-only runs stay local.
+if [[ " $SELECTED " =~ [[:space:]](flatpak|python|uv|pipx|node|bun|rust)[[:space:]] ]]; then
+  SELECTED+=" lerd"
+fi
+for stage in $SECTIONS; do
+  [[ -z $SELECTED || " $SELECTED " == *" $stage "* ]] || continue
+  if [[ " $failed " == *" lerd "* ]]; then skipped+=" $stage"; continue; fi
+  run_section "$stage"
+  if [[ $stage == lerd ]]; then export PATH="$PATH:$HOME/.local/share/lerd/bin"; fi
+done
 section "Summary"
-log_ok "restore completed"
-log "verify your session and restart the desktop environment if needed"
+if [[ $DRY_RUN == true ]]; then log "Previewed:${planned:- none}"
+else log "Succeeded:${success:- none}"; fi
+log "Skipped:${skipped:- none}"
+log "Failed or incomplete:${failed:- none}"
+if [[ -n $failed ]]; then
+  err "Resolve the warnings and retry the same selection with --resume."
+  exit 1
+fi
