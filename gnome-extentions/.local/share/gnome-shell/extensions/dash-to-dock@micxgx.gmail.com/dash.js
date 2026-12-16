@@ -1,6 +1,7 @@
 // -*- mode: js; js-indent-level: 4; indent-tabs-mode: nil -*-
 
 import {
+    Atk,
     Clutter,
     Gio,
     GLib,
@@ -17,6 +18,7 @@ import {
 } from './dependencies/shell/ui.js';
 
 import {
+    Config,
     Util,
 } from './dependencies/shell/misc.js';
 
@@ -48,6 +50,11 @@ const DockDashItemContainer = GObject.registerClass(
 class DockDashItemContainer extends Dash.DashItemContainer {
     _init(position) {
         super._init();
+
+        if (position === St.Side.TOP || position === St.Side.BOTTOM)
+            this.xExpand = false;
+        else
+            this.yExpand = false;
 
         this.label?.add_style_class_name(Theming.PositionStyleClass[position]);
         if (Docking.DockManager.settings.customThemeShrink)
@@ -109,7 +116,7 @@ const baseIconSizes = [16, 22, 24, 32, 48, 64, 96, 128];
  * - show running and/or favorite applications
  * - hide showApps label when the custom menu is shown.
  * - add scrollview
- *   ensure actor is visible on keyfocus inseid the scrollview
+ * - ensure actor is visible on key-focus inside the scrollview
  * - add 128px icon size, might be useful for hidpi display
  * - sync minimization application target position.
  * - keep running apps ordered.
@@ -120,6 +127,14 @@ export const DockDash = GObject.registerClass({
             'requires-visibility', 'requires-visibility', 'requires-visibility',
             GObject.ParamFlags.READWRITE,
             false),
+        'max-width': GObject.ParamSpec.int(
+            'max-width', 'max-width', 'max-width',
+            GObject.ParamFlags.READWRITE,
+            -1, GLib.MAXINT32, -1),
+        'max-height': GObject.ParamSpec.int(
+            'max-height', 'max-height', 'max-height',
+            GObject.ParamFlags.READWRITE,
+            -1, GLib.MAXINT32, -1),
     },
     Signals: {
         'menu-opened': {},
@@ -161,7 +176,6 @@ export const DockDash = GObject.registerClass({
             name: 'dashtodockDashContainer',
             x_align: Clutter.ActorAlign.CENTER,
             y_align: Clutter.ActorAlign.CENTER,
-            vertical: !this._isHorizontal,
             y_expand: this._isHorizontal,
             x_expand: !this._isHorizontal,
         });
@@ -181,13 +195,11 @@ export const DockDash = GObject.registerClass({
             name: 'dashtodockBoxContainer',
             x_align: Clutter.ActorAlign.FILL,
             y_align: Clutter.ActorAlign.FILL,
-            vertical: !this._isHorizontal,
         });
         this._boxContainer.add_style_class_name(Theming.PositionStyleClass[this._position]);
 
         const rtl = Clutter.get_default_text_direction() === Clutter.TextDirection.RTL;
         this._box = new St.BoxLayout({
-            vertical: !this._isHorizontal,
             clip_to_allocation: false,
             ...!this._isHorizontal ? {layout_manager: new DockDashIconsVerticalLayout()} : {},
             x_align: rtl ? Clutter.ActorAlign.END : Clutter.ActorAlign.START,
@@ -195,6 +207,19 @@ export const DockDash = GObject.registerClass({
             y_expand: !this._isHorizontal,
             x_expand: this._isHorizontal,
         });
+
+        if (this._dashContainer.orientation !== undefined) {
+            this._dashContainer.orientation =
+                this._boxContainer.orientation =
+                this._box.orientation = this._isHorizontal
+                    ? Clutter.Orientation.HORIZONTAL
+                    : Clutter.Orientation.VERTICAL;
+        } else {
+            this._dashContainer.vertical =
+                this._boxContainer.vertical =
+                this._box.vertical = !this._isHorizontal;
+        }
+
         this._box._delegate = this;
         this._boxContainer.add_child(this._box);
         Utils.addActor(this._scrollView, this._boxContainer);
@@ -237,7 +262,7 @@ export const DockDash = GObject.registerClass({
         this.add_child(this._background);
         this.add_child(this._dashContainer);
 
-        this._workId = Main.initializeDeferredWork(this._box, this._redisplay.bind(this));
+        this._workId = Main.initializeDeferredWork(this._box, () => this._redisplay());
 
         this._shellSettings = new Gio.Settings({
             schema_id: 'org.gnome.shell',
@@ -322,6 +347,11 @@ export const DockDash = GObject.registerClass({
         if (this._ensureActorVisibilityTimeoutId) {
             GLib.source_remove(this._ensureActorVisibilityTimeoutId);
             delete this._ensureActorVisibilityTimeoutId;
+        }
+
+        if (this._showLabelTimeoutId) {
+            GLib.source_remove(this._showLabelTimeoutId);
+            this._showLabelTimeoutId = 0;
         }
     }
 
@@ -459,13 +489,11 @@ export const DockDash = GObject.registerClass({
         let adjustment, delta = 0;
 
         if (this._isHorizontal) {
-            adjustment = this._scrollView.get_hadjustment
-                ? this._scrollView.get_hadjustment()
-                : this._scrollView.get_hscroll_bar().get_adjustment();
+            adjustment = this._scrollView.get_hadjustment?.() ??
+                this._scrollView.get_hscroll_bar().get_adjustment();
         } else {
-            adjustment = this._scrollView.get_vadjustment
-                ? this._scrollView.get_vadjustment()
-                : this._scrollView.get_vscroll_bar().get_adjustment();
+            adjustment = this._scrollView.get_vadjustment?.() ??
+                this._scrollView.get_vscroll_bar().get_adjustment();
         }
 
         const increment = adjustment.step_increment;
@@ -516,19 +544,19 @@ export const DockDash = GObject.registerClass({
             });
         }
 
-        appIcon.connect('menu-state-changed', (_, opened) => {
+        appIcon.connectObject('menu-state-changed', (_, opened) => {
             this._itemMenuStateChanged(item, opened);
-        });
+        }, this);
 
         const item = new DockDashItemContainer(this._position);
         item.setChild(appIcon);
 
-        appIcon.connect('notify::hover', a => this._ensureItemVisibility(a));
-        appIcon.connect('clicked', actor => {
+        appIcon.connectObject('notify::hover', a => this._ensureItemVisibility(a), this);
+        appIcon.connectObject('clicked', actor => {
             ensureActorVisibleInScrollView(this._scrollView, actor);
-        });
+        }, this);
 
-        appIcon.connect('key-focus-in', actor => {
+        appIcon.connectObject('key-focus-in', actor => {
             const [xShift, yShift] = ensureActorVisibleInScrollView(this._scrollView, actor);
 
             // This signal is triggered also by mouse click. The popup menu is opened at the original
@@ -537,32 +565,32 @@ export const DockDash = GObject.registerClass({
                 appIcon._menu._boxPointer.xOffset = -xShift;
                 appIcon._menu._boxPointer.yOffset = -yShift;
             }
-        });
+        }, this);
 
-        appIcon.connect('notify::focused', () => {
+        appIcon.connectObject('notify::focused', () => {
             const {settings} = Docking.DockManager;
             if (appIcon.focused && settings.scrollToFocusedApplication)
                 ensureActorVisibleInScrollView(this._scrollView, item);
-        });
+        }, this);
 
-        appIcon.connect('notify::urgent', () => {
+        appIcon.connectObject('notify::urgent', () => {
             if (appIcon.urgent) {
                 ensureActorVisibleInScrollView(this._scrollView, item);
                 if (Docking.DockManager.settings.showDockUrgentNotify)
                     this._requireVisibility();
             }
-        });
+        }, this);
 
-        // Override default AppIcon label_actor, now the
-        // accessible_name is set at DashItemContainer.setLabelText
-        appIcon.label_actor = null;
+        // Override default AppIcon labelActor, now the
+        // accessibleName is set at DashItemContainer.setLabelText
+        appIcon.labelActor = null;
         item.setLabelText(app.get_name());
 
         appIcon.icon.setIconSize(this.iconSize);
         this._hookUpLabel(item, appIcon);
 
-        item.connect('notify::position', () => appIcon.updateIconGeometry());
-        item.connect('notify::size', () => appIcon.updateIconGeometry());
+        item.connectObject('notify::position', () => appIcon.updateIconGeometry(), appIcon);
+        item.connectObject('notify::size', () => appIcon.updateIconGeometry(), appIcon);
 
         return item;
     }
@@ -743,7 +771,15 @@ export const DockDash = GObject.registerClass({
         }
     }
 
+    vfunc_map() {
+        super.vfunc_map();
+        this._queueRedisplay();
+    }
+
     _redisplay() {
+        if (!this.mapped)
+            return;
+
         const favorites = AppFavorites.getAppFavorites().getFavoriteMap();
 
         let running = this._appSystem.get_running();
@@ -965,10 +1001,6 @@ export const DockDash = GObject.registerClass({
 
         addedItems.forEach(({item}) => item.show(animate));
 
-        // Workaround for https://bugzilla.gnome.org/show_bug.cgi?id=692744
-        // Without it, StBoxLayout may use a stale size cache
-        this._box.queue_relayout();
-
         // This will update the size, and the corresponding number for each icon
         this._updateNumberOverlay();
 
@@ -998,6 +1030,21 @@ export const DockDash = GObject.registerClass({
         appIcons.forEach(icon => {
             icon.toggleNumberOverlay(activate);
         });
+    }
+
+    announceNumberOverlay() {
+        // TODO: Drop this when GNOME 45 is no longer supported.
+        if (!Atk.Live)
+            return;
+
+        // Announce the shortcuts, as the numbers drawn on the icons are of no
+        // use to whoever cannot see them.
+        const appIcons = this.getAppIcons();
+        const names = appIcons.map(icon => icon.accessibleName).filter(n => n);
+        if (names.length) {
+            this.get_accessible().emit('notification', names.join('\n'),
+                Atk.Live.POLITE);
+        }
     }
 
     _initializeIconSize(maxSize) {
@@ -1056,6 +1103,22 @@ export const DockDash = GObject.registerClass({
         this._showAppsIcon.visible = false;
     }
 
+    get maxWidth() {
+        return this._maxWidth;
+    }
+
+    get maxHeight() {
+        return this._maxHeight;
+    }
+
+    set maxWidth(maxWidth) {
+        this.setMaxSize(maxWidth, this._maxHeight);
+    }
+
+    set maxHeight(maxHeight) {
+        this.setMaxSize(this._maxWidth, maxHeight);
+    }
+
     setMaxSize(maxWidth, maxHeight) {
         if (this._maxWidth === maxWidth &&
             this._maxHeight === maxHeight)
@@ -1074,10 +1137,13 @@ export const DockDash = GObject.registerClass({
         const notifiedProperties = [];
         const showAppsContainer = settings.showAppsAlwaysInTheEdge || !settings.dockExtended
             ? this._dashContainer : this._boxContainer;
+        const needsFirstLastChildWorkaround = Config.PACKAGE_VERSION.split('.')[0] < 49;
 
-        this._signalsHandler.addWithLabel(Labels.FIRST_LAST_CHILD_WORKAROUND,
-            showAppsContainer, 'notify',
-            (_obj, pspec) => notifiedProperties.push(pspec.name));
+        if (needsFirstLastChildWorkaround) {
+            this._signalsHandler.addWithLabel(Labels.FIRST_LAST_CHILD_WORKAROUND,
+                showAppsContainer, 'notify',
+                (_obj, pspec) => notifiedProperties.push(pspec.name));
+        }
 
         if (this._showAppsIcon.get_parent() !== showAppsContainer) {
             this._showAppsIcon.get_parent()?.remove_child(this._showAppsIcon);
@@ -1092,16 +1158,18 @@ export const DockDash = GObject.registerClass({
             showAppsContainer.set_child_above_sibling(this._showAppsIcon, null);
         }
 
-        this._signalsHandler.removeWithLabel(Labels.FIRST_LAST_CHILD_WORKAROUND);
+        if (needsFirstLastChildWorkaround) {
+            this._signalsHandler.removeWithLabel(Labels.FIRST_LAST_CHILD_WORKAROUND);
 
-        // This is indeed ugly, but we need to ensure that the last and first
-        // visible widgets are re-computed by St, that is buggy because of a
-        // mutter issue that is being fixed:
-        // https://gitlab.gnome.org/GNOME/mutter/-/merge_requests/2047
-        if (!notifiedProperties.includes('first-child'))
-            showAppsContainer.notify('first-child');
-        if (!notifiedProperties.includes('last-child'))
-            showAppsContainer.notify('last-child');
+            // This is indeed ugly, but we need to ensure that the last and first
+            // visible widgets are re-computed by St, that is buggy because of a
+            // mutter issue that is being fixed:
+            // https://gitlab.gnome.org/GNOME/mutter/-/merge_requests/2047
+            if (!notifiedProperties.includes('first-child'))
+                showAppsContainer.notify('first-child');
+            if (!notifiedProperties.includes('last-child'))
+                showAppsContainer.notify('last-child');
+        }
     }
 });
 

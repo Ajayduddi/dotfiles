@@ -1,6 +1,7 @@
 // -*- mode: js; js-indent-level: 4; indent-tabs-mode: nil -*-
 
 import {
+    Atk,
     Clutter,
     Gio,
     GLib,
@@ -39,11 +40,9 @@ import {Extension} from './dependencies/shell/extensions/extension.js';
 
 // Use __ () and N__() for the extension gettext domain, and reuse
 // the shell domain with the default _() and N_()
-const {gettext: __, ngettext} = Extension;
+const {gettext: __, ngettext: N__} = Extension;
 
 const DBusMenu = await DBusMenuUtils.haveDBusMenu();
-
-const tracker = Shell.WindowTracker.get_default();
 
 const Labels = Object.freeze({
     ISOLATE_MONITORS: Symbol('isolate-monitors'),
@@ -80,6 +79,7 @@ let recentlyClickedApp = null;
 let recentlyClickedAppWindows = null;
 let recentlyClickedAppIndex = 0;
 let recentlyClickedAppMonitor = -1;
+let recentlyClickedAppWorkspace = null;
 
 /**
  * Extend AppIcon
@@ -93,7 +93,7 @@ let recentlyClickedAppMonitor = -1;
  * - Update minimization animation target
  * - Update menu if open on windows change
  */
-const DockAbstractAppIcon = GObject.registerClass({
+export const DockAbstractAppIcon = GObject.registerClass({
     GTypeFlags: GObject.TypeFlags.ABSTRACT,
     Properties: {
         'focused': GObject.ParamSpec.boolean(
@@ -185,6 +185,8 @@ const DockAbstractAppIcon = GObject.registerClass({
         this.connect('notify::urgent', () => {
             const icon = this.icon._iconBin;
             this._signalsHandler.removeWithLabel(Labels.URGENT_WINDOWS);
+            this._updateAccessibleName();
+
             if (this.urgent) {
                 if (Docking.DockManager.settings.danceUrgentApplications &&
                     notificationsMonitor.enabled) {
@@ -195,6 +197,11 @@ const DockAbstractAppIcon = GObject.registerClass({
                     const urgentWindows = this.getInterestingWindows();
                     urgentWindows.forEach(w => (w._manualUrgency = true));
                     this._updateUrgentWindows(urgentWindows);
+                }
+                const {mainDock} = Docking.DockManager.getDefault();
+                if (Atk.Live && this.monitorIndex === mainDock?.monitorIndex) {
+                    this.get_accessible().emit('notification',
+                        this.accessibleName, Atk.Live.ASSERTIVE);
                 }
             } else {
                 this.iconAnimator.removeAnimation(icon, 'wiggle');
@@ -234,20 +241,37 @@ const DockAbstractAppIcon = GObject.registerClass({
 
         this._previewMenuManager = null;
         this._previewMenu = null;
+
+        // This requires GNOME 49
+        if (Clutter.ClickGesture) {
+            const doubleClickGesture = new Clutter.ClickGesture({nClicksRequired: 2});
+            doubleClickGesture.connect('recognize', () => {
+                this._activate({
+                    button: doubleClickGesture.get_button(),
+                    modifiers: doubleClickGesture.get_state(),
+                    clickCount: doubleClickGesture.get_n_presses(),
+                });
+            });
+            this.add_action(doubleClickGesture);
+            this._doubleClickGesture = doubleClickGesture;
+        }
     }
 
     _onDestroy() {
         super._onDestroy();
 
-        // This is necessary due to an upstream bug
-        // https://bugzilla.gnome.org/show_bug.cgi?id=757556
-        // It can be safely removed once it get solved upstream.
-        this._menu?.close(false);
         delete this._menu;
+
+        this._doubleClickGesture?.cancel();
+        delete this._doubleClickGesture;
+    }
+
+    get iconContainer() {
+        return this._iconContainer;
     }
 
     ownsWindow(window) {
-        return this.app === tracker.get_window_app(window);
+        return this.app === Docking.DockManager.windowTracker.get_window_app(window);
     }
 
     _onWindowEntered(metaScreen, monitorIndex, metaWin) {
@@ -342,7 +366,8 @@ const DockAbstractAppIcon = GObject.registerClass({
     }
 
     _updateFocusState() {
-        this.focused = tracker.focus_app === this.app && this.running;
+        this.focused = this.running &&
+            Docking.DockManager.windowTracker.focus_app === this.app;
     }
 
     _updateUrgentWindows(interestingWindows) {
@@ -363,6 +388,7 @@ const DockAbstractAppIcon = GObject.registerClass({
         super._updateDotStyle();
         const themeNode = this._dot.get_theme_node();
         this._dot.translationX = themeNode.get_length('offset-x');
+        this._dot.translationY = 0;
     }
 
     _addUrgentWindow(window) {
@@ -429,6 +455,14 @@ const DockAbstractAppIcon = GObject.registerClass({
         // it called by the parent constructor.
     }
 
+    notifyAppIconUpdating(monitorIndex) {
+        const icon = Gio.Icon.new_for_string('action-unavailable-symbolic');
+        const {osdWindowManager} = Main;
+        const showOsd = osdWindowManager.showOne ?? osdWindowManager.show;
+        showOsd.call(osdWindowManager, monitorIndex ?? this.monitorIndex, icon,
+            __('%s is updating, try again later').format(this.name), null);
+    }
+
     popupMenu() {
         this._removeMenuTimeout?.();
         this.fake_release();
@@ -488,8 +522,14 @@ const DockAbstractAppIcon = GObject.registerClass({
 
     activate(button) {
         const event = Clutter.get_current_event();
-        let modifiers = event ? event.get_state() : 0;
+        this._activate({
+            button,
+            modifiers: event?.get_state() ?? 0,
+            clickCount: event?.get_click_count?.() ?? 1,
+        });
+    }
 
+    _activate({button, modifiers, clickCount = 1}) {
         // Only consider SHIFT and CONTROL as modifiers (exclude SUPER, CAPS-LOCK, etc.)
         modifiers &= Clutter.ModifierType.SHIFT_MASK | Clutter.ModifierType.CONTROL_MASK;
 
@@ -555,9 +595,6 @@ const DockAbstractAppIcon = GObject.registerClass({
                         modifiers & Clutter.ModifierType.SHIFT_MASK) {
                         // minimize all windows on double click and always in
                         // the case of primary click without additional modifiers
-                        let clickCount = 0;
-                        if (Clutter.EventType.CLUTTER_BUTTON_PRESS)
-                            clickCount = event.get_click_count();
                         const allWindows = (button === 1 && !modifiers) || clickCount > 1;
                         this._minimizeWindow(allWindows);
                     } else {
@@ -678,6 +715,7 @@ const DockAbstractAppIcon = GObject.registerClass({
             case clickAction.FOCUS_OR_APP_SPREAD:
                 if (this.focused && !singleOrUrgentWindows && !modifiers && button === 1) {
                     shouldHideOverview = false;
+                    this._doubleClickGesture?.cancel();
                     Docking.DockManager.getDefault().appSpread.toggle(this.app);
                 } else {
                     // Activate the first window
@@ -688,6 +726,7 @@ const DockAbstractAppIcon = GObject.registerClass({
             case clickAction.FOCUS_MINIMIZE_OR_APP_SPREAD:
                 if (this.focused && !singleOrUrgentWindows && !modifiers && button === 1) {
                     shouldHideOverview = false;
+                    this._doubleClickGesture?.cancel();
                     Docking.DockManager.getDefault().appSpread.toggle(this.app);
                 } else if (!this.focused) {
                     // Activate the first window
@@ -754,10 +793,7 @@ const DockAbstractAppIcon = GObject.registerClass({
     // the existing window instead.
     launchNewWindow() {
         if (this.updating) {
-            const icon = Gio.Icon.new_for_string('action-unavailable-symbolic');
-            Main.osdWindowManager.show(-1, icon,
-                _('%s is updating, try again later').format(this.name),
-                null);
+            this.notifyAppIconUpdating();
             return;
         }
 
@@ -792,7 +828,11 @@ const DockAbstractAppIcon = GObject.registerClass({
         this._numberOverlayOrder = -1;
         this._numberOverlayBin.hide();
 
-        this._iconContainer.add_child(this._numberOverlayBin);
+        this.iconContainer.add_child(this._numberOverlayBin);
+        this._signalsHandler.add(this.iconContainer, Utils.ContainerSignals.CHILD_ADDED, () => {
+            this.iconContainer.set_child_above_sibling(
+                this._numberOverlayBin, null);
+        });
     }
 
     updateNumberOverlay() {
@@ -802,7 +842,7 @@ const DockAbstractAppIcon = GObject.registerClass({
         const scaleFactor = St.ThemeContext.get_for_stage(global.stage).scale_factor;
         // Set the font size to something smaller than the whole icon so it is
         // still visible. The border radius is large to make the shape circular
-        const [minWidth_, natWidth] = this._iconContainer.get_preferred_width(-1);
+        const [minWidth_, natWidth] = this.iconContainer.get_preferred_width(-1);
         const fontSize = Math.round(Math.max(12, 0.3 * natWidth) / scaleFactor);
         const size = Math.round(fontSize * 1.2);
         this._numberOverlayLabel.set_style(
@@ -815,6 +855,7 @@ const DockAbstractAppIcon = GObject.registerClass({
     setNumberOverlay(number) {
         this._numberOverlayOrder = number;
         this._numberOverlayLabel.set_text(number.toString());
+        this._updateAccessibleName();
     }
 
     toggleNumberOverlay(activate) {
@@ -824,6 +865,24 @@ const DockAbstractAppIcon = GObject.registerClass({
         } else {
             this._numberOverlayBin.hide();
         }
+
+        this._updateAccessibleName();
+    }
+
+    get overlayNumber() {
+        if (!this._numberOverlayBin?.visible)
+            return -1;
+
+        return this._numberOverlayOrder;
+    }
+
+    _updateAccessibleName() {
+        updateIconAccessibleName({
+            icon: this,
+            overlayNumber: this.overlayNumber,
+            indicatorCount: this._indicator?.notificationsCount,
+            progress: this._indicator?.progress,
+        });
     }
 
     _minimizeWindow(param) {
@@ -891,14 +950,17 @@ const DockAbstractAppIcon = GObject.registerClass({
 
         // If there isn't already a list of windows for the current app,
         // or the stored list is outdated, use the current windows list.
-        const monitorIsolation = Docking.DockManager.settings.isolateMonitors;
+        const {isolateMonitors, isolateWorkspaces} = Docking.DockManager.settings;
         if (!recentlyClickedApp ||
             recentlyClickedApp.get_id() !== this.app.get_id() ||
             recentlyClickedAppWindows.length !== appWindows.length ||
-            (recentlyClickedAppMonitor !== this.monitorIndex && monitorIsolation)) {
+            (recentlyClickedAppMonitor !== this.monitorIndex && isolateMonitors) ||
+            (recentlyClickedAppWorkspace !== global.workspaceManager.get_active_workspace() &&
+             isolateWorkspaces)) {
             recentlyClickedApp = this.app;
             recentlyClickedAppWindows = appWindows;
             recentlyClickedAppMonitor = this.monitorIndex;
+            recentlyClickedAppWorkspace = global.workspaceManager.get_active_workspace();
             recentlyClickedAppIndex = 0;
         }
 
@@ -923,6 +985,7 @@ const DockAbstractAppIcon = GObject.registerClass({
         recentlyClickedAppWindows = null;
         recentlyClickedAppIndex = 0;
         recentlyClickedAppMonitor = -1;
+        recentlyClickedAppWorkspace = null;
 
         return false;
     }
@@ -953,7 +1016,9 @@ const DockAppIcon = GObject.registerClass({
     _init(app, monitorIndex, iconAnimator) {
         super._init(app, monitorIndex, iconAnimator);
 
-        this._signalsHandler.add(tracker, 'notify::focus-app', () => this._updateFocusState());
+        const {windowTracker} = Docking.DockManager;
+        this._signalsHandler.add(windowTracker, 'notify::focus-app',
+            () => this._updateFocusState());
     }
 });
 
@@ -966,7 +1031,9 @@ const DockLocationAppIcon = GObject.registerClass({
         super._init(app, monitorIndex, iconAnimator);
 
         if (Docking.DockManager.settings.isolateLocations) {
-            this._signalsHandler.add(tracker, 'notify::focus-app', () => this._updateFocusState());
+            const {windowTracker} = Docking.DockManager;
+            this._signalsHandler.add(windowTracker, 'notify::focus-app',
+                () => this._updateFocusState());
         } else {
             this._signalsHandler.add(global.display, 'notify::focus-window',
                 () => this._updateFocusState());
@@ -1027,7 +1094,7 @@ const DockAppIconMenu = class DockAppIconMenu extends PopupMenu.PopupMenu {
             if (!source.mapped)
                 this.close();
         });
-        source.connect('destroy', () => this.destroy());
+        this._signalsHandler.add(source, 'destroy', () => this.destroy());
 
         Main.uiGroup.add_child(this.actor);
 
@@ -1088,7 +1155,7 @@ const DockAppIconMenu = class DockAppIconMenu extends PopupMenu.PopupMenu {
         this.removeAll();
 
         const appItemLabel = this.sourceActor.updating
-            ? _('%s is being updated…').format(this.sourceActor.name)
+            ? __('%s is being updated…').format(this.sourceActor.name)
             : this.sourceActor.name;
         this.addMenuItem(new PopupMenu.PopupSeparatorMenuItem(appItemLabel));
 
@@ -1110,7 +1177,7 @@ const DockAppIconMenu = class DockAppIconMenu extends PopupMenu.PopupMenu {
 
             if (windows.length > 0) {
                 this.addMenuItem(
-                    /* Translators: This is the heading of a list of open windows */
+                    /* TRANSLATORS: This is the heading of a list of open windows */
                     new PopupMenu.PopupSeparatorMenuItem(_('Open Windows')));
             }
 
@@ -1150,8 +1217,8 @@ const DockAppIconMenu = class DockAppIconMenu extends PopupMenu.PopupMenu {
                     ? Shell.AppLaunchGpu.DEFAULT
                     : Shell.AppLaunchGpu.DISCRETE;
                 const gpuMenuItem = this._appendMenuItem(appPrefersNonDefaultGPU
-                    ? _('Launch using Integrated Graphics Card')
-                    : _('Launch using Discrete Graphics Card'));
+                    ? __('Launch using Integrated Graphics Card')
+                    : __('Launch using Discrete Graphics Card'));
                 gpuMenuItem.connect('activate', () => {
                     this.sourceActor.animateLaunch();
                     app.launch(0, -1, gpuPref);
@@ -1260,14 +1327,16 @@ const DockAppIconMenu = class DockAppIconMenu extends PopupMenu.PopupMenu {
     // update menu content when application windows change. This is desirable as actions
     // acting on windows (closing) are performed while the menu is shown.
     update() {
+        const {windowsCount} = this.sourceActor;
+
         // update, show or hide the quit menu
-        if (this.sourceActor.windowsCount > 0) {
-            if (this.sourceActor.windowsCount === 1) {
+        if (windowsCount > 0) {
+            if (windowsCount === 1) {
                 this._quitMenuItem.label.set_text(_('Quit'));
             } else {
-                this._quitMenuItem.label.set_text(ngettext(
-                    'Quit %d Window', 'Quit %d Windows', this.sourceActor.windowsCount).format(
-                    this.sourceActor.windowsCount));
+                this._quitMenuItem.label.set_text(N__(
+                    'Quit %d Window', 'Quit %d Windows', windowsCount).format(
+                    windowsCount));
             }
 
             this._quitMenuItem.actor.show();
@@ -1632,4 +1701,47 @@ export function itemShowLabel() {
         mode: Clutter.AnimationMode.EASE_OUT_QUAD,
     });
     /* eslint-enable no-invalid-this */
+}
+
+export function updateIconAccessibleName({
+    icon,
+    overlayNumber = -1,
+    indicatorCount = 0,
+    progress = -1,
+    urgent = icon.urgent,
+}) {
+    let accessibleName = icon?.app?.get_name();
+    if (!accessibleName)
+        return;
+
+    if (overlayNumber >= 0) {
+        // TRANSLATORS: This is the name of a dash item while the number
+        // overlay is shown, %d is the number of the hot key that launches
+        // the app and %s is the name of the app
+        accessibleName = __('%d: %s').format(overlayNumber, accessibleName);
+    }
+
+    if (urgent) {
+        // TRANSLATORS: %s is the name of an app requesting attention.
+        accessibleName = __('%s, needs attention').format(accessibleName);
+    }
+
+    if (indicatorCount > 0) {
+        // TRANSLATORS: This is the accessible name for an app icon with
+        // unread notifications.
+        // %s is the name of the app, potentially including the overlay
+        // number, and %d the number of unread notifications.
+        accessibleName = N__('%s, %d unread notification',
+            '%s, %d unread notifications', indicatorCount)
+            .format(accessibleName, indicatorCount);
+    }
+
+    if (progress >= 0) {
+        // TRANSLATORS: %s is the app name and %d is its progress percentage.
+        accessibleName = __('%s, %d%% complete')
+            .format(accessibleName, Math.round(progress * 100));
+    }
+
+    icon.set({accessibleName});
+    icon.labelActor?.set({accessibleName});
 }

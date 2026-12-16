@@ -3,7 +3,7 @@
  * workspacesAnimation.js
  *
  * @author     GdH <G-dH@github.com>
- * @copyright  2022 - 2025
+ * @copyright  2022 - 2026
  * @license    GPL-3.0
  *
  */
@@ -66,6 +66,7 @@ export const WorkspaceAnimationModule = class {
         if (!this._overrides)
             this._overrides = new Me.Util.Overrides();
 
+        this._overrides.addOverride('WorkspaceGroup', WorkspaceAnimation.WorkspaceGroup.prototype, WorkspaceGroup);
         this._overrides.addOverride('MonitorGroup', WorkspaceAnimation.MonitorGroup.prototype, MonitorGroup);
         if (opt.WS_SWITCHER_CURRENT_MONITOR)
             this._overrides.addOverride('WorkspaceAnimationController', Main.wm._workspaceAnimation, WorkspaceAnimationController);
@@ -149,6 +150,16 @@ export const WorkspaceAnimationModule = class {
     }
 };
 
+const WorkspaceGroup = {
+    _createBackground() {
+        if (!this._workspace || opt.STATIC_WS_SWITCHER_BG)
+            return;
+
+        this._background = new WorkspaceAnimation.WorkspaceBackground(this._workspace, this._monitor);
+        this.add_child(this._background);
+    },
+};
+
 const MonitorGroup = {
     _init(monitor, workspaceIndices, movingWindow) {
         St.Widget.prototype._init.bind(this)({
@@ -187,18 +198,24 @@ const MonitorGroup = {
             const ws = workspaceManager.get_workspace_by_index(i);
             const fullscreen = ws.list_windows().some(w => w.get_monitor() === monitor.index && w.is_fullscreen());
 
+            const group = new WorkspaceAnimation.WorkspaceGroup(ws, monitor, movingWindow);
+            group._offset = 0;
+
             if (i > 0 && vertical && !fullscreen && monitor.index === Main.layoutManager.primaryIndex) {
                 // We have to shift windows up or down by the height of the panel to prevent having a
                 // visible gap between the windows while switching workspaces. Since fullscreen windows
                 // hide the panel, they don't need to be shifted up or down.
                 y -= Main.panel.height;
+                group._offset = Main.panel.height;
             }
-
-            const group = new WorkspaceAnimation.WorkspaceGroup(ws, monitor, movingWindow);
 
             this._workspaceGroups.push(group);
             this._container.add_child(group);
             group.set_position(x, y);
+
+            if (opt.PANEL_POSITION_TOP)
+                // Hide the overlapping wallpaper when animation is vertical and panel is visible on the top position
+                this._container.set_child_below_sibling(group, null);
 
             if (vertical)
                 y += this.baseDistance;
@@ -208,6 +225,7 @@ const MonitorGroup = {
                 x += this.baseDistance;
         }
 
+        this._offset = this._workspaceGroups[0]._offset;
         this.progress = this.getWorkspaceProgress(activeWorkspace);
 
         if (monitor.index === Main.layoutManager.primaryIndex) {
@@ -216,6 +234,8 @@ const MonitorGroup = {
                 this._workspacesAdjustment, 'value',
                 GObject.BindingFlags.SYNC_CREATE,
                 (bind, source) => {
+                    source = Math.clamp(source, 0, this._workspaceGroups.length - 1);
+
                     const indices = [
                         workspaceIndices[Math.floor(source)],
                         workspaceIndices[Math.ceil(source)],
@@ -255,10 +275,6 @@ const MonitorGroup = {
         this.set_style('background-color: transparent;');
         // stickyGroup holds the Always on Visible Workspace windows to keep them static and above other windows during animation
         this._hiddenWindows = [];
-        // remove (hide) background wallpaper from the animation, we will see the original one
-        this._workspaceGroups.forEach(w => {
-            w._background.opacity = 0;
-        });
         // hide (scale to 0) all non-sticky windows, their clones will be animated
         const ignoredWmClasses = [
             'conky',
@@ -291,13 +307,24 @@ const MonitorGroup = {
         });
     },
 
+    property_progress: {
+        get() {
+            if (global.workspace_manager.layout_rows === -1)
+                return -(this._container.y - this._offset) / (this.baseDistance - this._offset);
+            else if (this.get_text_direction() === Clutter.TextDirection.RTL)
+                return this._container.x / this.baseDistance;
+            else
+                return -this._container.x / this.baseDistance;
+        },
+    },
+
     property_baseDistance: {
         get() {
             const primaryMonitor = this._monitor.index === Main.layoutManager.primaryIndex;
-            // Height needs to be compensated even if panel is hidden
-            const spacing = opt.WORKSPACE_MIN_SPACING * St.ThemeContext.get_for_stage(global.stage).scale_factor;
+            const spacing = 0; // opt.WORKSPACE_MIN_SPACING * St.ThemeContext.get_for_stage(global.stage).scale_factor;
             if (global.workspace_manager.layout_rows === -1)
-                return this._monitor.height + spacing + (primaryMonitor ? Main.panel.height : 0);
+                // Height needs to be compensated if panel is hidden
+                return this._monitor.height + spacing + (primaryMonitor && opt.PANEL_MODE ? Main.panel.height : 0);
             else
                 return this._monitor.width + spacing;
         },

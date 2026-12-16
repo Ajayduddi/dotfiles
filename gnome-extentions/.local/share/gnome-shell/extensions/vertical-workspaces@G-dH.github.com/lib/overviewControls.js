@@ -3,7 +3,7 @@
  * overviewControls.js
  *
  * @author     GdH <G-dH@github.com>
- * @copyright  2022 - 2025
+ * @copyright  2022 - 2026
  * @license    GPL-3.0
  *
  */
@@ -27,11 +27,8 @@ let opt;
 const ControlsState = OverviewControls.ControlsState;
 const FitMode = WorkspacesView.FitMode;
 
-const STARTUP_ANIMATION_TIME = 500;
 const SIDE_CONTROLS_ANIMATION_TIME = 250; // OverviewControls.SIDE_CONTROLS_ANIMATION_TIME = Overview.ANIMATION_TIME = 250
 const DASH_MAX_SIZE_RATIO = 0.35;
-
-let _timeouts;
 
 export const OverviewControlsModule = class {
     constructor(me) {
@@ -71,8 +68,6 @@ export const OverviewControlsModule = class {
 
         if (!this._overrides)
             this._overrides = new  Me.Util.Overrides();
-
-        _timeouts = {};
 
         this._replaceOnSearchChanged();
 
@@ -122,13 +117,22 @@ export const OverviewControlsModule = class {
     }
 
     _removeTimeouts() {
-        if (_timeouts) {
-            Object.values(_timeouts).forEach(t => {
-                if (t)
-                    GLib.source_remove(t);
-            });
-            _timeouts = null;
-        }
+        const timeouts = Me.run.timeouts;
+        const timeoutIds = [
+            'startupAnim2',
+            'finishStartup',
+            'cancelAppGridSearch',
+            'overviewIdle',
+            'overviewIdleLimiter',
+            'winPreviewOverlayDelay',
+        ];
+
+        timeoutIds.forEach(id => {
+            const source = timeouts[id];
+            if (source)
+                GLib.source_remove(source);
+            timeouts[id] = 0;
+        });
     }
 
     _removeAllTransitions() {
@@ -152,9 +156,9 @@ export const OverviewControlsModule = class {
                     const delay = 230; // Workspace animation time
                     const slowDownFactor = St.Settings.get().slow_down_factor;
                     this._removeWinPreviewOverlayDelay();
-                    this._winPreviewOverlayDelayId = GLib.timeout_add(GLib.PRIORITY_LOW, delay * slowDownFactor, () => {
+                    Me.run.timeouts.winPreviewOverlayDelay = GLib.timeout_add(GLib.PRIORITY_DEFAULT_IDLE, delay * slowDownFactor, () => {
                         Me.Util.activateKeyboardForWorkspaceView();
-                        this._winPreviewOverlayDelayId = 0;
+                        Me.run.timeouts.winPreviewOverlayDelay = 0;
                         return GLib.SOURCE_REMOVE;
                     });
                 }
@@ -166,9 +170,9 @@ export const OverviewControlsModule = class {
     }
 
     _removeWinPreviewOverlayDelay() {
-        if (this._winPreviewOverlayDelayId) {
-            GLib.source_remove(this._winPreviewOverlayDelayId);
-            this._winPreviewOverlayDelayId = 0;
+        if (Me.run.timeouts.winPreviewOverlayDelay) {
+            GLib.source_remove(Me.run.timeouts.winPreviewOverlayDelay);
+            Me.run.timeouts.winPreviewOverlayDelay = 0;
         }
     }
 
@@ -253,7 +257,6 @@ const ControlsManagerCommon = {
 
         if (!Main.layoutManager._startingUp) {
             this.opacity = 255;
-            this._searchInProgress = false;
 
             // Prevent overview from getting out of sync with workspace manager
             // This may happen after unfinished workspace switching using a gesture
@@ -298,7 +301,6 @@ const ControlsManagerCommon = {
             finalState = Math.max(finalState - 1, ControlsState.HIDDEN);
         else if (direction === Meta.MotionDirection.UP)
             finalState = Math.min(finalState + 1, ControlsState.APP_GRID);
-
         if (finalState === currentState)
             return;
 
@@ -375,11 +377,14 @@ const ControlsManagerCommon = {
         const { currentState } = this._stateAdjustment.getStateTransitionParams();
         const { searchActive } = this._searchController;
         const { shouldShow } = this._thumbnailsBox;
+
         const show = shouldShow &&
-            !(opt.MAX_THUMBNAIL_SCALE === opt.TMB_ZERO_SCALE && currentState <= 1) &&
-            !(opt.MAX_THUMBNAIL_SCALE_APPGRID === opt.TMB_ZERO_SCALE && currentState === 2) &&
-            !(opt.MAX_THUMBNAIL_SCALE === opt.TMB_ZERO_SCALE && opt.MAX_THUMBNAIL_SCALE_APPGRID === opt.TMB_ZERO_SCALE) &&
-            !(opt.MAX_THUMBNAIL_SCALE === opt.TMB_ZERO_SCALE && currentState > 1 && opt.WS_ANIMATION_ALL);
+            !(!opt.SHOW_WS_TMB_WIN_PICKER && !opt.SHOW_WS_TMB_APPGRID/* && !opt.SHOW_WS_TMB_SEARCH*/) &&
+            !(!opt.MAX_THUMBNAIL_SCALE && currentState <= 1 && !searchActive) &&
+            !(!opt.SHOW_WS_TMB_APPGRID && currentState === 2 && !(searchActive && !opt.SEARCH_APP_GRID_MODE)) &&
+            !(!opt.SHOW_WS_TMB_SEARCH && searchActive && !(opt.SEARCH_APP_GRID_MODE && this.dash.showAppsButton.checked)) &&
+            !(!opt.MAX_THUMBNAIL_SCALE && currentState > 1 && opt.WS_ANIMATION_ALL);
+
         this._thumbnailsBox.visible = show;
 
         if ((opt.WS_ANIMATION_ALL && currentState > ControlsState.WINDOW_PICKER && currentState < 1.99 /* ControlsState.APP_GRID*/) || !opt.USE_THUMBNAILS_IN_APP_GRID) {
@@ -527,7 +532,6 @@ const ControlsManagerCommon = {
         }
 
         const workspaces = this._workspacesDisplay._workspacesViews[global.display.get_primary_monitor()]?._workspaces;
-
         if (!Main.layoutManager._startingUp)
             workspaces?.forEach(w => w._background.set_opacity(bgOpacity));
 
@@ -550,24 +554,26 @@ const ControlsManagerCommon = {
         const currentState = this._currentParams.currentState;
         const opacity = this._currentParams.opacity;
         const fullTransition = this._currentParams.fullTransition;
+        const finalState = this._currentParams.finalState;
+        const searchActive = this._searchController.searchActive;
 
         // Avoid workspacesDisplay animate below searchEntry
 
         // Show SearchEntry even when disabled and search not active
         // to indicate App Grid search mode
-        if (currentState > ControlsState.WINDOW_PICKER) {
+        if (currentState > ControlsState.WINDOW_PICKER || (finalState === ControlsState.APP_GRID)) {
             this._searchEntry.remove_style_class_name('search-entry-om2');
             if (opt.SEARCH_APP_GRID_MODE && !opt.SHOW_SEARCH_ENTRY) {
                 this._searchEntryBin.visible = true;
                 this._searchEntryBin.opacity = 255 - opacity;
             }
-            if (!this._searchInProgress && !staticWorkspace)
+            if (!searchActive && !staticWorkspace)
                 this._setSearchEntryBelow();
             else
                 this._setSearchEntryAbove();
         } else {
             this._searchEntryBin.visible =
-                opt.SHOW_SEARCH_ENTRY || this._searchInProgress ||
+                opt.SHOW_SEARCH_ENTRY || searchActive ||
                 (opt.SEARCH_APP_GRID_MODE && this.dash.showAppsButton.checked);
             if ((staticWorkspace || currentState === ControlsState.WINDOW_PICKER) &&
                 !fullTransition)
@@ -619,7 +625,7 @@ const ControlsManagerCommon = {
         this.set_child_below_sibling(this._appDisplay, null);
         this.set_child_above_sibling(this._workspacesDisplay, this._appDisplay);
         if (!Me.Util.dashNotDefault())
-            this.set_child_above_sibling(this.dash, null);
+            this.set_child_above_sibling(this.layoutManager._dash, null);
         if (Main.layoutManager.panelBox.get_parent() === Main.overview._overview.controls)
             Main.overview._overview.controls.set_child_above_sibling(Main.layoutManager.panelBox, null);
         this._dashIsAbove = true;
@@ -630,7 +636,7 @@ const ControlsManagerCommon = {
         if (windowsExposed)
             this.set_child_below_sibling(this._thumbnailsBox, this._workspacesDisplay);
         else if (!windowsExposed)
-            this.set_child_below_sibling(this._thumbnailsBox, this.dash);
+            this.set_child_below_sibling(this._thumbnailsBox, this.layoutManager._dash);
     },
 
     // fix for upstream bug - appGrid.visible after transition from APP_GRID to HIDDEN
@@ -647,7 +653,7 @@ const ControlsManagerCommon = {
             currentState > ControlsState.HIDDEN && this._appDisplay.opacity > 0 &&
             (!this._searchController.searchActive || (opt.SEARCH_APP_GRID_MODE && this.dash.showAppsButton.checked)) &&
             !(currentState === ControlsState.WINDOW_PICKER && !opt.APP_GRID_ANIMATION) &&
-            !this._searchInProgress;
+            !this._searchController.searchActive;
 
         // Update the app grid before it gets visible - the usage order could have changed
         if (opt.APP_GRID_USAGE && !previousVisibility && this._appDisplay.visible)
@@ -689,7 +695,6 @@ const ControlsManagerCommon = {
             this._appDisplay._grid.layoutManager.allowIncompletePages = this._origAppGridContent.incompletePages;
             this._origAppGridContent = null;
             this._appDisplay._redisplay();
-            this._searchInProgress = false;
         }
     },
 
@@ -703,12 +708,12 @@ const ControlsManagerCommon = {
             // If the overview is hiding at this moment,
             // an app might be activated
             // Wait until the launch animation finishes
-            _timeouts.cancelAppGridSearch = GLib.timeout_add(
+            Me.run.timeouts.cancelAppGridSearch = GLib.timeout_add(
                 GLib.PRIORITY_DEFAULT,
                 250 * St.Settings.get().slow_down_factor,
                 () => {
                     this._deactivateSearchAppGridMode();
-                    _timeouts.cancelAppGridSearch = 0;
+                    Me.run.timeouts.cancelAppGridSearch = 0;
                     return GLib.SOURCE_REMOVE;
                 }
             );
@@ -717,67 +722,29 @@ const ControlsManagerCommon = {
     },
 
     _onSearchChanged() {
-        const { finalState } = this._stateAdjustment.getStateTransitionParams();
         const { searchActive } = this._searchController;
 
         this._updateSearchEntryVisibility(searchActive);
         this._updateSearchStyle();
-
-        if (searchActive)
-            this._searchInProgress = true;
 
         if (this._searchAppGridMode(searchActive) && searchActive)
             return;
 
         this.set_child_above_sibling(this._searchEntryBin, this._searchController);
         this._fadeWorkspaces(searchActive);
-        this._fadeSearchResults(searchActive);
         this._fadeAppDisplay(searchActive);
-        // reuse overview transition, just replace APP_GRID with the search view
-        this._shiftOverviewStateIfNeeded(searchActive, finalState);
+        this._fadeSearchResults(searchActive);
         this._animateSearchResultsIfNeeded(searchActive);
-        if (opt.SHOW_BG_IN_OVERVIEW && searchActive)
+        if (opt.SHOW_BG_IN_OVERVIEW)
             this._overviewBackgroundController?.resetMainBackground(searchActive);
+        this._updateThumbnailsBox();
     },
 
-    _updateSearchInProgress() {
-        const currentSearchState = this._searchInProgress;
-        this._searchInProgress = this._searchController.searchActive;
-        // Update bg brightness after leaving search mode
-        if (!this._searchInProgress && currentSearchState !== this._searchInProgress)
-            this._overviewBackgroundController?.resetMainBackground(this._searchController.searchActive);
-        this._updateSearchEntry();
-    },
-
-    _shiftOverviewStateIfNeeded(searchActive, finalState) {
-        if ((opt.OVERVIEW_MODE2 && !opt.WORKSPACE_MODE) ||
-            Main.overview._animationInProgress ||
-            finalState === ControlsState.HIDDEN ||
-            this.dash.showAppsButton.checked)
-            return;
-
-        // Delay to allow the workspace preview to fade out instead of animating
-        const delay = searchActive && !opt.SEARCH_VIEW_ANIMATION ? opt.SEARCH_DELAY : 0;
-        // duration: 0 skips the delay for some reason
-        // Animation needs to be shorter than the search delay to avoid stuttering
-        const inDuration = 1;
-        const outDuration = opt.SEARCH_VIEW_ANIMATION ? SIDE_CONTROLS_ANIMATION_TIME : 1;
-        this._stateAdjustment.ease(searchActive ? ControlsState.APP_GRID : ControlsState.WINDOW_PICKER, {
-            // shorter animation time when entering search view can avoid stuttering in transition
-            // collecting search results take some time and the problematic part is the realization of the object on the screen
-            // if the ws animation ends before this event, the whole transition is smoother
-            // removing the ws transition (duration: 0) seems like the best solution here
-            delay,
-            duration: searchActive ? inDuration : outDuration,
-            mode: Clutter.AnimationMode.EASE_OUT_QUAD,
-            onStopped: () => {
-                if (this._updateSearchInProgress) {
-                    this._updateSearchInProgress();
-                    this._updateSearchStyle();
-                    this._workspacesDisplay.setPrimaryWorkspaceVisible(true);
-                }
-            },
-        });
+    _updateSearchResultsBlurEffectIfNeeded() {
+        if (((opt.OVERVIEW_MODE2 && !opt.WORKSPACE_MODE) || opt.SEARCH_RESULTS_BG_STYLE) && this._searchController.searchActive)
+            this._addBlurEffectToSearchResults();
+        else
+            this._removeBlurEffectFromSearchResults();
     },
 
     _updateSearchEntryVisibility(searchActive, animate = true) {
@@ -821,17 +788,14 @@ const ControlsManagerCommon = {
             duration: SIDE_CONTROLS_ANIMATION_TIME / 2,
             mode: Clutter.AnimationMode.EASE_OUT_QUAD,
             onStopped: () => {
-                this._searchController.visible = searchActive;
-                if ((opt.OVERVIEW_MODE2 && !opt.WORKSPACE_MODE) || this.dash.showAppsButton.checked)
-                    this._updateSearchInProgress();
+                this._searchController.visible = this._searchController.searchActive;
                 this._updateAppDisplayVisibility();
             },
         });
     },
 
     _fadeWorkspaces(searchActive) {
-        if (!(opt.OVERVIEW_MODE2 && !opt.WORKSPACE_MODE) && // ↓↓↓ Search triggered during overview animation
-            (!opt.WS_ANIMATION || this._stateAdjustment.value < ControlsState.WINDOW_PICKER)
+        if (!(opt.OVERVIEW_MODE2 && !opt.WORKSPACE_MODE)
         ) {
             this._workspacesDisplay.reactive = false;
             this._workspacesDisplay.ease({
@@ -839,6 +803,10 @@ const ControlsManagerCommon = {
                 // duration needs to be short enough to complete before the search results load, preventing stuttering
                 duration: searchActive ? opt.SEARCH_DELAY : 150,
                 mode: Clutter.AnimationMode.EASE_OUT_QUAD,
+                onStopped: () => {
+                    this._workspacesDisplay.reactive = !searchActive;
+                    this._workspacesDisplay.setPrimaryWorkspaceVisible(!searchActive);
+                },
             });
         } else {
             this._workspacesDisplay.setPrimaryWorkspaceVisible(true);
@@ -853,8 +821,9 @@ const ControlsManagerCommon = {
 
             this._appDisplay.ease({
                 opacity: searchActive ? 1 : 255,
-                duration: SIDE_CONTROLS_ANIMATION_TIME / 2,
+                duration: searchActive ? opt.SEARCH_DELAY : 150,
                 mode: Clutter.AnimationMode.EASE_OUT_QUAD,
+                onStopped: () => this._updateAppDisplayVisibility(),
             });
         }
     },
@@ -930,116 +899,26 @@ const ControlsManagerCommon = {
         }
     },
 
-    async runStartupAnimation(callback) {
-        this._ignoreShowAppsButtonToggle = true;
-
-        this.prepareToEnterOverview();
-        this._enableOverviewTransitionAnimationsIfNeeded();
-
-        this.dash.showAppsButton.checked = false;
-        this._ignoreShowAppsButtonToggle = false;
-
-        // Set the opacity here to avoid a 1-frame flicker
-        this.opacity = 1;
-        this._appDisplay.opacity = 1;
-        // It seems that setting the value above 0
-        // reduces the chance of a black flicker before the transition
-        this._stateAdjustment.value = 0.001;
-
-        // We can't run the animation before the first allocation happens
-        await this.layout_manager.ensureAllocation();
-
-        this._overviewBackgroundController.runStartupAnimation();
-        Me.Modules.panelModule.update();
-
-        // Skip transition to the Window Picker if user wants to stay on Desktop
-        if (opt.STARTUP_STATE !== 1) {
-            this._stateAdjustment.ease(ControlsState.WINDOW_PICKER, {
-                delay: 10,
-                duration: STARTUP_ANIMATION_TIME,
-                mode: Clutter.AnimationMode.EASE_OUT_QUAD,
-            });
-        }
-
-        // Opacity
-        this.ease({
-            opacity: 255,
-            duration: STARTUP_ANIMATION_TIME,
-            mode: Clutter.AnimationMode.EASE_OUT_QUAD,
-        });
-
-        for (const view of this._workspacesDisplay._workspacesViews) {
-            if (view._monitorIndex !== global.display.get_primary_monitor())
-                view._thumbnails.opacity = 0;
-        }
-
-        const onStopped = function () {
-            // running init callback again causes issues (multiple connections)
-            if (callback && !Main.overview._startupInitComplete)
-                callback();
-
-            const appDisplayModule = Me.Modules.appDisplayModule;
-            if (!appDisplayModule.moduleEnabled)
-                this._finishStartupSequence();
-            else
-                this._realizeAppDisplayAndFinishSequence();
-
-            Main.overview._startupInitComplete = true;
-            this._enableOverviewTransitionAnimationsIfNeeded();
-        }.bind(this);
-
-        if (!callback) { // GS 47+
-            return new Promise(resolve => {
-                _timeouts.startupAnim2 = GLib.timeout_add(
-                    GLib.PRIORITY_DEFAULT,
-                    // delay + animation time
-                    STARTUP_ANIMATION_TIME * 2 * St.Settings.get().slow_down_factor,
-                    () => {
-                        onStopped();
-                        resolve();
-                        _timeouts.startupAnim2 = 0;
-                        return GLib.SOURCE_REMOVE;
-                    }
-                );
-            });
-        }
-
-        _timeouts.startupAnim2 = GLib.timeout_add(
-            GLib.PRIORITY_DEFAULT,
-            // delay + animation time
-            STARTUP_ANIMATION_TIME * 2 * St.Settings.get().slow_down_factor,
-            () => {
-                onStopped();
-                _timeouts.startupAnim2 = 0;
-                return GLib.SOURCE_REMOVE;
-            }
-        );
-        return null;
-    },
-
-    _realizeAppDisplayAndFinishSequence() {
+    realizeAppDisplayAndFinishStartup() {
         const appDisplayModule = Me.Modules.appDisplayModule;
-        // realize app grid for smoother first animation
+        if (!appDisplayModule.enabled) {
+            this._finishStartupSequence();
+            return;
+        }
+        // Realize app grid for smoother first animation (if the option is enabled)
         appDisplayModule._repopulateAppDisplay(false, this._finishStartupSequence.bind(this));
     },
 
     _finishStartupSequence() {
-        _timeouts.finishStartup = GLib.idle_add(
-            GLib.PRIORITY_LOW, () => {
-                this._appDisplay.opacity = 255;
-                if (opt.STARTUP_STATE === 1) {
-                    Main.overview.hide();
-                } else if (opt.STARTUP_STATE === 2) {
-                    Main.overview.show(2); // just because of DtD, because we skipped startup animation
-                    this.dash.showAppsButton.checked = true;
-                } else if (!opt.STARTUP_STATE &&  Me.Util.dashNotDefault()) {
-                    Main.overview.show();
-                }
-
-                _timeouts.finishStartup = 0;
-                return GLib.SOURCE_REMOVE;
-            }
-        );
+        this._appDisplay.opacity = 255;
+        if (opt.STARTUP_STATE === 1) {
+            Main.overview.hide();
+        } else if (opt.STARTUP_STATE === 2) {
+            Main.overview.show(2);
+            this.dash.showAppsButton.checked = true;
+        } else if (!opt.STARTUP_STATE) {
+            Main.overview.show();
+        }
     },
 
     animateToOverview(state, callback) {
@@ -1047,33 +926,75 @@ const ControlsManagerCommon = {
 
         this._stateAdjustment.value = ControlsState.HIDDEN;
 
-        // Wait until the overview is ready before we start the overview animation
-        GLib.idle_add(GLib.PRIORITY_LOW, () => {
-            Me.run.overviewShiftAllowed = true;
-            // If user has activated state shift before we started the initial animation,
-            // change the target state now
-            state = Me.run.shiftedOverviewState ?? state;
-            Me.run.shiftedOverviewState = null;
-            this._stateAdjustment.ease(state, {
-                duration: 250, // Overview.ANIMATION_TIME,
-                mode: Clutter.AnimationMode.EASE_OUT_QUAD,
-                onStopped: () => {
-                    if (callback)
-                        callback();
-                },
-            });
-        });
+        if (opt.SMOOTH_OVERVIEW_ANIMATION)
+            // Wait until the overview is ready before starting the animation
+            this._idleOverviewAnimation(state, callback);
+        else
+            this._startOverviewAnimation(state, callback);
 
         this.dash.showAppsButton.checked =
             state === ControlsState.APP_GRID;
 
         this._ignoreShowAppsButtonToggle = false;
     },
+
+    _startOverviewAnimation(state, callback) {
+        Me.run.overviewShiftAllowed = true;
+        // If user has activated state shift before we started the initial animation,
+        // change the target state now
+        state = Me.run.shiftedOverviewState ?? state;
+        Me.run.shiftedOverviewState = null;
+        this._stateAdjustment.ease(state, {
+            duration: 250, // Overview.ANIMATION_TIME,
+            mode: Clutter.AnimationMode.EASE_OUT_SINE || Clutter.AnimationMode.EASE_OUT_QUAD,
+            onStopped: () => {
+                if (callback)
+                    callback();
+            },
+        });
+    },
+
+    _idleOverviewAnimation(state, callback) {
+        if (Me.run.timeouts.overviewIdle)
+            GLib.source_remove(Me.run.timeouts.overviewIdle);
+
+        // Wait until the main loop processed all default priority tasks - overview is ready for animation
+        Me.run.timeouts.overviewIdle = GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
+            if (Me.run.timeouts.overviewIdleLimiter) {
+                GLib.source_remove(Me.run.timeouts.overviewIdleLimiter);
+                Me.run.timeouts.overviewIdleLimiter = 0;
+            }
+            this._startOverviewAnimation(state, callback);
+            Me.run.timeouts.overviewIdle = 0;
+            return GLib.SOURCE_REMOVE;
+        });
+
+        if (Me.run.timeouts.overviewIdleLimiter)
+            GLib.source_remove(Me.run.timeouts.overviewIdleLimiter);
+
+        // In certain situations, waiting for idle tasks to be processed
+        // may take too long, so set up the timeout limiter
+        const timeout = opt.timeout ?? 200;
+        Me.run.timeouts.overviewIdleLimiter = GLib.timeout_add(
+            GLib.PRIORITY_DEFAULT,
+            timeout,
+            () => {
+                if (Me.run.timeouts.overviewIdle) {
+                    GLib.source_remove(Me.run.timeouts.overviewIdle);
+                    Me.run.timeouts.overviewIdle = 0;
+                    this._startOverviewAnimation(state, callback);
+                }
+                Me.run.timeouts.overviewIdleLimiter = 0;
+                return GLib.SOURCE_REMOVE;
+            }
+        );
+    },
 };
 
 const ControlsManagerLayoutCommon = {
     after__updateWorkAreaBox() {
         const workArea = this._workAreaBox.copy();
+        this._workAreaAspectRatio = workArea.get_width() / workArea.get_height();
 
         // opt.PANEL_OVERVIEW_ONLY removes affectsStruts panel property
         if (opt.get('panelModule') && opt.PANEL_OVERVIEW_ONLY) {
@@ -1115,11 +1036,24 @@ const ControlsManagerLayoutCommon = {
         return !!affectsStruts;
     },
 
+    _shouldAnimateWorkspace(state) {
+        if (!opt.WS_ANIMATION)
+            return false;
+
+        const { searchActive } = this._searchController;
+        const searchViewActive = searchActive && !(this._dash.showAppsButton.checked && opt.SEARCH_APP_GRID_MODE);
+        const animateSearch = opt.SHOW_WS_TMB_SEARCH && searchViewActive;
+        const animateAppGrid  = !searchViewActive && opt.SHOW_WS_TMB_APPGRID && state === ControlsState.APP_GRID;
+
+        return animateSearch || animateAppGrid;
+    },
+
     _computeWorkspacesBoxForState(state, box, leftBoxOffset, rightBoxOffset, topBoxOffset, bottomBoxOffset, centeredBoxOffset, dashWidth, dashHeight, searchEntryHeight, searchEntryPositionTop) {
         let workspaceBox = box.copy();
-        let [width, height] = this._workAreaBoxForVShellConfig.get_size();
-        const startX = this._workAreaBoxForVShellConfig.x1;
-        const startY = this._workAreaBoxForVShellConfig.y1;
+        const [width, height] = box.get_size();
+        const startX = box.x1;
+        const startY = box.y1;
+        const aspectRatio = this._workAreaAspectRatio;
 
         let wsBoxWidth, wsBoxHeight, wsBoxY, wsBoxX;
 
@@ -1130,28 +1064,40 @@ const ControlsManagerLayoutCommon = {
             break;
         case ControlsState.WINDOW_PICKER:
         case ControlsState.APP_GRID:
-            if (opt.WS_ANIMATION && opt.SHOW_WS_TMB && state === ControlsState.APP_GRID) {
+            if (this._workspacesThumbnails.visible && this._shouldAnimateWorkspace(state) && state === ControlsState.APP_GRID) {
                 if (opt.ORIENTATION)
-                    workspaceBox = this._getThumbnailsBoxForState(state, dashWidth, dashHeight);
+                    workspaceBox = this._getThumbnailsBoxForState(state, box, dashWidth, dashHeight);
                 else
-                    workspaceBox = this._getThumbnailsBoxForState(state, dashWidth, dashHeight, searchEntryHeight, searchEntryPositionTop);
+                    workspaceBox = this._getThumbnailsBoxForState(state, box, dashWidth, dashHeight, searchEntryHeight, searchEntryPositionTop);
             } else if (opt.OVERVIEW_MODE2 && !opt.WORKSPACE_MODE) {
                 workspaceBox.set_origin(...this._workAreaBox.get_origin());
                 workspaceBox.set_size(...this._workAreaBox.get_size());
             } else {
+                if (opt.ORIENTATION) {
+                    const wsTmbBox = this._getThumbnailsBoxForState(-1, box, dashWidth, dashHeight);
+                    const tmbBoxWidth = wsTmbBox.get_width();
+                    if (!this._workspacesThumbnails.visible) {
+                        leftBoxOffset += opt.WS_TMB_LEFT ? tmbBoxWidth : 0;
+                        rightBoxOffset += opt.WS_TMB_RIGHT ? tmbBoxWidth : 0;
+                    }
+                } else {
+                    const wsTmbBox = this._getThumbnailsBoxForState(-1, box, dashWidth, dashHeight, searchEntryHeight, searchEntryPositionTop);
+                    const tmbBoxHeight = wsTmbBox.get_height();
+                    topBoxOffset += opt.WS_TMB_TOP ? tmbBoxHeight : 0;
+                    bottomBoxOffset += opt.WS_TMB_BOTTOM ? tmbBoxHeight : 0;
+                }
                 wsBoxWidth = width - leftBoxOffset - rightBoxOffset;
                 wsBoxHeight = height - topBoxOffset - bottomBoxOffset;
 
-                const ratio = width / height;
                 let wRatio = wsBoxWidth / wsBoxHeight;
-                let scale = ratio / wRatio;
+                let scale = aspectRatio / wRatio;
 
                 if (scale > 1) {
                     wsBoxHeight /= scale;
-                    wsBoxWidth = wsBoxHeight * ratio;
+                    wsBoxWidth = wsBoxHeight * aspectRatio;
                 } else {
                     wsBoxWidth *= scale;
-                    wsBoxHeight = wsBoxWidth / ratio;
+                    wsBoxHeight = wsBoxWidth / aspectRatio;
                 }
 
                 // height decides the actual size, ratio is given by the workArea
@@ -1189,9 +1135,9 @@ const ControlsManagerLayoutCommon = {
 
     _getAppDisplayBoxForState(state, box, leftBoxOffset, rightBoxOffset, topBoxOffset, bottomBoxOffset) {
         const appDisplayBox = new Clutter.ActorBox();
-        const startX = this._workAreaBoxForVShellConfig.x1;
-        const startY = this._workAreaBoxForVShellConfig.y1;
-        let [width, height] = this._workAreaBoxForVShellConfig.get_size();
+        const startX = box.x1;
+        const startY = box.y1;
+        const [width, height] = box.get_size();
         const centeredBoxOffset = Math.max(leftBoxOffset, rightBoxOffset);
 
         const adWidth = opt.CENTER_APP_GRID
@@ -1265,25 +1211,37 @@ const ControlsManagerLayoutCommon = {
 };
 
 const ControlsManagerLayoutVertical = {
-    _getThumbnailsBoxForState(state, dashWidth, dashHeight) {
+    _getThumbnailsBoxForState(state, box, dashWidth, dashHeight) {
         const wsTmbBox = new Clutter.ActorBox();
-        const [width, height] = this._workAreaBoxForVShellConfig.get_size();
-        const startX = this._workAreaBoxForVShellConfig.x1;
-        const startY = this._workAreaBoxForVShellConfig.y1;
+        const [width, height] = box.get_size();
+        const startX = box.x1;
+        const startY = box.y1;
         const spacing = opt.SPACING;
+        let { searchActive } = this._searchController;
+
+        // Size of the workspace shouldn't be affected by the thumbnails size change
+        const computeForWorkspaceBox = state === -1;
+        if (computeForWorkspaceBox) {
+            searchActive = false;
+            state = ControlsState.WINDOW_PICKER;
+        }
 
         let wsTmbWidth = 0;
         let wsTmbHeight = 0;
 
-        let maxWsTmbScale = state === ControlsState.APP_GRID
-            ? opt.MAX_THUMBNAIL_SCALE_APPGRID
-            : opt.MAX_THUMBNAIL_SCALE;
+        let maxWsTmbScale = opt.MAX_THUMBNAIL_SCALE;
+        if (searchActive && !(opt.SEARCH_APP_GRID_MODE && this._dash.showAppsButton.checked))
+            maxWsTmbScale = opt.MAX_THUMBNAIL_SCALE_SEARCH;
+        else if (state === ControlsState.APP_GRID)
+            maxWsTmbScale = opt.MAX_THUMBNAIL_SCALE_APPGRID;
 
-        wsTmbWidth = Math.round(width * maxWsTmbScale);
-
-        let totalTmbSpacing;
-        [totalTmbSpacing, wsTmbHeight] = this._workspacesThumbnails.get_preferred_height(wsTmbWidth);
-        wsTmbHeight += totalTmbSpacing;
+        // If maxWsTmbScale is 0, get_preferred_width() returns maximum size instead of 0
+        if (maxWsTmbScale) {
+            wsTmbWidth = Math.round(width * maxWsTmbScale);
+            let totalTmbSpacing;
+            [totalTmbSpacing, wsTmbHeight] = this._workspacesThumbnails.get_preferred_height(wsTmbWidth);
+            wsTmbHeight += totalTmbSpacing;
+        }
 
         const wstTopOffset = !opt.WS_TMB_FULL && opt.DASH_TOP ? dashHeight : spacing;
         const wstBottomOffset = !opt.WS_TMB_FULL && opt.DASH_BOTTOM ? dashHeight : spacing;
@@ -1313,20 +1271,24 @@ const ControlsManagerLayoutVertical = {
     },
 
     vfunc_allocate(container, box) {
+        const fullBox = box.copy();
         const childBox = new Clutter.ActorBox();
         const startX = this._workAreaBoxForVShellConfig.x1;
         const startY = this._workAreaBoxForVShellConfig.y1;
-        let [width, height] = this._workAreaBoxForVShellConfig.get_size();
+        const width = box.get_width() - startX - (this._workAreaBox.x2 - this._workAreaBoxForVShellConfig.x2);
+        const height = box.get_height() - startY - (this._workAreaBox.y2 - this._workAreaBoxForVShellConfig.y2);
+        box.set_origin(startX, startY);
+        box.set_size(width, height);
 
         const spacing = opt.SPACING;
         const halfSpacing = opt.HALF_SPACING;
 
-        const opaqueSearchResults =
-        (opt.OVERVIEW_MODE2 && !opt.WORKSPACE_MODE) ||
-        opt.SEARCH_RESULTS_BG_STYLE;
-
         const transitionParams = this._stateAdjustment.getStateTransitionParams();
         const controlsManager = Main.overview._overview.controls;
+
+        const opaqueSearchResults =
+            (opt.OVERVIEW_MODE2 && !opt.WORKSPACE_MODE) ||
+            opt.SEARCH_RESULTS_BG_STYLE;
 
         // Panel
         const panelX = 0;
@@ -1345,7 +1307,7 @@ const ControlsManagerLayoutVertical = {
             // Animate panel if needed
             if (Me.run.enableOverviewTransitionAnimations) {
                 this._adjustChildBoxPositionForState(
-                    box, childBox,
+                    fullBox, childBox,
                     opt.PANEL_POSITION_TOP ? 0 : 2,
                     transitionParams,
                     6 // offset
@@ -1398,20 +1360,18 @@ const ControlsManagerLayoutVertical = {
 
         // Workspace Thumbnails
         let wsTmbWidth = 0;
-        // let wsTmbHeight = 0;
 
         if (opt.SHOW_WS_TMB) {
-            /* const searchActive = controlsManager._searchInProgress &&
-                                !(opt.SEARCH_APP_GRID_MODE && Main.overview.dash.showAppsButton.checked);*/
             const getState = state =>
                 state <= ControlsState.WINDOW_PICKER ||
-                // searchActive || // Show the thumbnails before workspacesDisplay is hidden to avoid glitches
+                // Show the thumbnails before workspacesDisplay is hidden to avoid glitches
                 (opt.WS_ANIMATION_ALL && transitionParams.currentState < 1.99 /* ControlsState.APP_GRID*/)
                     ? ControlsState.WINDOW_PICKER
                     : ControlsState.APP_GRID;
             const initialState = getState(transitionParams.initialState);
             const finalState = getState(transitionParams.finalState);
-            const params = [dashWidth, dashHeight];
+
+            const params = [box, dashWidth, dashHeight];
             const initialBox = this._getThumbnailsBoxForState(initialState, ...params);
             let wsTmbBox;
             if (opt.MAX_THUMBNAIL_SCALE_STABLE) {
@@ -1579,7 +1539,7 @@ const ControlsManagerLayoutVertical = {
         // appDisplay
         // Keep space for the search entry above the the app grid if app grid search mode is enabled
         if (!opt.SHOW_SEARCH_ENTRY && opt.SEARCH_APP_GRID_MODE)
-            topBoxOffset += searchEntryHeight  + spacing;
+            topBoxOffset += searchEntryHeight + spacing;
         params = [
             box,
             leftBoxOffsetAppGrid,
@@ -1606,25 +1566,37 @@ const ControlsManagerLayoutVertical = {
 };
 
 const ControlsManagerLayoutHorizontal = {
-    _getThumbnailsBoxForState(state, dashWidth, dashHeight, searchEntryHeight, searchEntryPositionTop) {
+    _getThumbnailsBoxForState(state, box, dashWidth, dashHeight, searchEntryHeight, searchEntryPositionTop) {
         const wsTmbBox = new Clutter.ActorBox();
-        const [width, height] = this._workAreaBoxForVShellConfig.get_size();
-        const startX = this._workAreaBoxForVShellConfig.x1;
-        const startY = this._workAreaBoxForVShellConfig.y1;
+        const [width, height] = box.get_size();
+        const startX = box.x1;
+        const startY = box.y1;
         const spacing = opt.SPACING;
+        let { searchActive } = this._searchController;
+
+        // Size of the workspace shouldn't be affected by the thumbnails size change
+        const computeForWorkspaceBox = state === -1;
+        if (computeForWorkspaceBox) {
+            searchActive = false;
+            state = ControlsState.WINDOW_PICKER;
+        }
 
         let wsTmbWidth = 0;
         let wsTmbHeight = 0;
 
-        let maxWsTmbScale = state === ControlsState.APP_GRID
-            ? opt.MAX_THUMBNAIL_SCALE_APPGRID
-            : opt.MAX_THUMBNAIL_SCALE;
+        let maxWsTmbScale = opt.MAX_THUMBNAIL_SCALE;
+        if (searchActive && !(opt.SEARCH_APP_GRID_MODE && this._dash.showAppsButton.checked))
+            maxWsTmbScale = opt.MAX_THUMBNAIL_SCALE_SEARCH;
+        else if (state === ControlsState.APP_GRID)
+            maxWsTmbScale = opt.MAX_THUMBNAIL_SCALE_APPGRID;
 
-        wsTmbHeight = Math.round(height * maxWsTmbScale);
-
-        let totalTmbSpacing;
-        [totalTmbSpacing, wsTmbWidth] = this._workspacesThumbnails.get_preferred_width(wsTmbHeight);
-        wsTmbWidth += totalTmbSpacing;
+        // If maxWsTmbScale is 0, get_preferred_width() returns maximum size instead of 0
+        if (maxWsTmbScale) {
+            wsTmbHeight = Math.round(height * maxWsTmbScale);
+            let totalTmbSpacing;
+            [totalTmbSpacing, wsTmbWidth] = this._workspacesThumbnails.get_preferred_width(wsTmbHeight);
+            wsTmbWidth += totalTmbSpacing;
+        }
 
         const wstLeftOffset = !opt.WS_TMB_FULL && opt.DASH_LEFT ? dashWidth : spacing;
         const wstRightOffset = !opt.WS_TMB_FULL && opt.DASH_RIGHT ? dashWidth : spacing;
@@ -1662,10 +1634,14 @@ const ControlsManagerLayoutHorizontal = {
     },
 
     vfunc_allocate(container, box) {
+        const fullBox = box.copy();
         const childBox = new Clutter.ActorBox();
         const startX = this._workAreaBoxForVShellConfig.x1;
         const startY = this._workAreaBoxForVShellConfig.y1;
-        let [width, height] = this._workAreaBoxForVShellConfig.get_size();
+        const width = box.get_width() - startX - (this._workAreaBox.x2 - this._workAreaBoxForVShellConfig.x2);
+        const height = box.get_height() - startY - (this._workAreaBox.y2 - this._workAreaBoxForVShellConfig.y2);
+        box.set_origin(startX, startY);
+        box.set_size(width, height);
 
         const spacing = opt.SPACING;
         const halfSpacing = opt.HALF_SPACING;
@@ -1699,7 +1675,7 @@ const ControlsManagerLayoutHorizontal = {
             // Animate panel if needed
             if (Me.run.enableOverviewTransitionAnimations) {
                 this._adjustChildBoxPositionForState(
-                    box, childBox,
+                    fullBox, childBox,
                     opt.PANEL_POSITION_TOP ? 0 : 2,
                     transitionParams,
                     6 // offset
@@ -1758,18 +1734,16 @@ const ControlsManagerLayoutHorizontal = {
         let wsTmbHeightForSearchEntry = 0;
 
         if (opt.SHOW_WS_TMB) {
-            const searchInProgress =
-                controlsManager._searchInProgress &&
-                !(opt.SEARCH_APP_GRID_MODE && Main.overview.dash.showAppsButton.checked);
             const getState = state =>
                 state <= ControlsState.WINDOW_PICKER ||
-                searchInProgress || // Show the thumbnails before workspacesDisplay is hidden to avoid glitches
+                // Show the thumbnails before workspacesDisplay is hidden to avoid glitches
                 (opt.WS_ANIMATION_ALL && transitionParams.currentState < 1.99 /* ControlsState.APP_GRID*/)
                     ? ControlsState.WINDOW_PICKER
                     : ControlsState.APP_GRID;
             const initialState = getState(transitionParams.initialState);
             const finalState = getState(transitionParams.finalState);
-            const params = [dashWidth, dashHeight, searchEntryHeight, searchEntryPositionTop];
+
+            const params = [box, dashWidth, dashHeight, searchEntryHeight, searchEntryPositionTop];
             const initialBox = this._getThumbnailsBoxForState(initialState, ...params);
             let wsTmbBox;
             if (opt.MAX_THUMBNAIL_SCALE_STABLE) {
@@ -1859,10 +1833,10 @@ const ControlsManagerLayoutHorizontal = {
         // Main view offsets
         const leftBoxOffset = opt.DASH_LEFT ? dashWidth : spacing;
         const rightBoxOffset = opt.DASH_RIGHT ? dashWidth : spacing;
-        let topBoxOffset = (opt.DASH_TOP ? dashHeight : halfSpacing) +
-                           (opt.WS_TMB_TOP ? wsTmbHeight + spacing : 0);
-        const bottomBoxOffset = (opt.DASH_BOTTOM ? dashHeight : spacing) +
-                                (opt.WS_TMB_BOTTOM ? wsTmbHeight + spacing : 0);
+        let topBoxOffsetWs = opt.DASH_TOP ? dashHeight : halfSpacing;
+        let topBoxOffset = topBoxOffsetWs + (opt.WS_TMB_TOP ? wsTmbHeight + spacing : 0);
+        const bottomBoxOffsetWs = opt.DASH_BOTTOM ? dashHeight : spacing;
+        const bottomBoxOffset = bottomBoxOffsetWs + (opt.WS_TMB_BOTTOM ? wsTmbHeight + spacing : 0);
         const centeredBoxOffset = Math.max(leftBoxOffset, rightBoxOffset);
 
         // App grid needs to be calculated for the max wsTmbWidth in app grid, independently on the current wsTmb scale
@@ -1920,15 +1894,17 @@ const ControlsManagerLayoutHorizontal = {
         this._searchController.allocate(childBox);
 
         // Add searchEntry height if needed
-        topBoxOffset += opt.SHOW_SEARCH_ENTRY ? searchEntryHeight + spacing : 0;
+        const searchEntryOffset = opt.SHOW_SEARCH_ENTRY ? searchEntryHeight + spacing : 0;
+        topBoxOffset += searchEntryOffset;
+        topBoxOffsetWs += searchEntryOffset;
 
         // Workspace
         let params = [
             box,
             leftBoxOffset,
             rightBoxOffset,
-            topBoxOffset,
-            bottomBoxOffset,
+            topBoxOffsetWs,
+            bottomBoxOffsetWs,
             centeredBoxOffset,
             dashWidth, dashHeight, searchEntryHeight, searchEntryPositionTop,
         ];

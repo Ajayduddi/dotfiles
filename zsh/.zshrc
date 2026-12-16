@@ -22,19 +22,18 @@ case ":$PATH:" in
     *) PATH="$HOME/.local/bin:$HOME/bin:$PATH" ;;
 esac
 export PATH
+export PATH="$HOME/.local/share/lerd/bin:$PATH"
 
 ############################################
 # Java
 ############################################
-export JAVA_HOME=/usr/lib/jvm/java-21-openjdk
+export JAVA_HOME=/usr/lib/jvm/java-25-openjdk
 export PATH=$JAVA_HOME/bin:$PATH
 
-############################################
-# NVM (Node Version Manager)
-############################################
-export NVM_DIR="$HOME/.nvm"
-[ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
-[ -s "$NVM_DIR/bash_completion" ] && \. "$NVM_DIR/bash_completion"
+# bun
+export BUN_INSTALL="$HOME/.bun"
+export PATH="$BUN_INSTALL/bin:$PATH"
+
 
 ############################################
 # Zsh Plugins: Autocomplete, Autosuggestions, Syntax Highlighting
@@ -310,11 +309,20 @@ alias cl='secure_clear'
 
 
 # Load Angular CLI autocompletion.
-source <(ng completion script)
+if command -v ng >/dev/null 2>&1; then
+  source <(ng completion script)
+fi
 
 # bun completions
 [ -s "/home/ajay/.bun/_bun" ] && source "/home/ajay/.bun/_bun"
+export PATH=/usr/pgsql-17/bin:$PATH
+export PATH=$PATH:$HOME/go/bin
 
-# bun
-export BUN_INSTALL="$HOME/.bun"
-export PATH="$BUN_INSTALL/bin:$PATH"
+# Lerd completions
+fpath=(/home/ajay/.local/share/zsh/site-functions $fpath)
+autoload -Uz compinit && compinit
+
+
+# modern-web-guidance@googlechrome
+export DISABLE_TELEMETRY=1
+

@@ -1,6 +1,7 @@
 [user]
 	email = ajayprofessional119@gmail.com
 	name = ajay from fedora
+	signingkey = ~/.ssh/github_ed25519.pub
 [credential]
 	helper = cache
 [core]
@@ -12,3 +13,7 @@
     defaultBranch = main 
 [http]
 	postBuffer = 1073741824
+[gpg]
+	format = ssh
+[commit]
+	gpgsign = true

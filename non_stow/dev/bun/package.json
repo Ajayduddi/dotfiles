@@ -1,5 +1,7 @@
 {
   "dependencies": {
+    "@angular/cli": "^21.2.10",
+    "@trailhq/trail-code": "^0.30.5",
     "context-mode": "^1.0.49"
   }
 }

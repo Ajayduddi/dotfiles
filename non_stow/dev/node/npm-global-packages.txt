@@ -1,4 +1,2 @@
-cli
-corepack
+command-code
 npm
-vercel

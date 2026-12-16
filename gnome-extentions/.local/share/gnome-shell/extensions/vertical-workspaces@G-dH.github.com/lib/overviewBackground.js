@@ -3,7 +3,7 @@
  * overviewBackground.js
  *
  * @author     GdH <G-dH@github.com>
- * @copyright  2022 - 2025
+ * @copyright  2022 - 2026
  * @license    GPL-3.0
  *
  */
@@ -70,15 +70,7 @@ export const OverviewBackgroundModule = class {
             this._backgroundController = new OverviewBackgroundController();
         controlsManager._overviewBackgroundController = this._backgroundController;
 
-        // update overview background wallpaper if enabled, but don't set it too early on the session startup
-        // because it can crash wayland
-        if (!Main.layoutManager._startingUp || Meta.is_restart()) {
-            this._backgroundController.setBackground();
-        } else {
-            // The "showing" signal is emitted during the session startup
-            // so we can use it to initiate the background controller
-            this._backgroundController._connectShell();
-        }
+        this._backgroundController.setBackground();
 
         console.debug('  OverviewBackground - Activated');
     }
@@ -116,7 +108,6 @@ export class OverviewBackgroundController {
         }
 
         // Ensure that background is ready when entering overview
-        // This is also the trigger that initializes the background when session starts
         if (!this._showingOverviewConId) {
             this._showingOverviewConId = Main.overview.connect('showing', () =>
                 controlsManager._overviewBackgroundController?.updateBackgroundsConfiguration()
@@ -350,7 +341,7 @@ export class OverviewBackgroundController {
 
     _updateBackground(bgManager, stateAdjustment, resetWindowPicker) {
         const staticWorkspace = opt.OVERVIEW_MODE2 && !opt.WORKSPACE_MODE;
-        const searchActive = this._controls._searchInProgress;
+        const searchActive = this._controls._searchController.searchActive;
         const { currentState, initialState, finalState } = stateAdjustment.getStateTransitionParams();
         const fullTransition = Math.abs(finalState - initialState) > 1;
 

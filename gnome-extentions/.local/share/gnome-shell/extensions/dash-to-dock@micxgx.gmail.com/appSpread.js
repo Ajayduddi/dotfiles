@@ -9,6 +9,8 @@ import {
 
 import {Utils} from './imports.js';
 
+const APP_SPREAD_RESTORE_ACTION = 'dock-app-spread-restore';
+
 export class AppSpread {
     constructor() {
         this.app = null;
@@ -123,30 +125,73 @@ export class AppSpread {
                 activitiesButton.remove_accessible_state(Atk.StateType.CHECKED);
             });
 
-            this._vfuncInjections.add([
-                activitiesButton.constructor.prototype,
-                'event',
-                function (event) {
-                    if (event.type() === Clutter.EventType.TOUCH_END ||
-                        event.type() === Clutter.EventType.BUTTON_RELEASE) {
-                        if (Main.overview.shouldToggleByCornerOrButton())
-                            appSpread._restoreDefaultOverview();
-                    }
-                    return Clutter.EVENT_PROPAGATE;
-                },
-            ],
-            [
-                activitiesButton.constructor.prototype,
-                'key_release_event',
-                function (keyEvent) {
-                    const {keyval} = keyEvent;
-                    if (keyval === Clutter.KEY_Return || keyval === Clutter.KEY_space) {
-                        if (Main.overview.shouldToggleByCornerOrButton())
-                            appSpread._restoreDefaultOverview();
-                    }
-                    return Clutter.EVENT_PROPAGATE;
-                },
-            ]);
+            let hasEventVFunc = false;
+            try {
+                hasEventVFunc = !!activitiesButton.constructor.prototype.vfunc_event;
+            } catch {}
+
+            if (hasEventVFunc) {
+                this._vfuncInjections.add([
+                    activitiesButton.constructor.prototype,
+                    'event',
+                    function (event) {
+                        if (event.type() === Clutter.EventType.TOUCH_END ||
+                            event.type() === Clutter.EventType.BUTTON_RELEASE) {
+                            if (Main.overview.shouldToggleByCornerOrButton())
+                                appSpread._restoreDefaultOverview();
+                        }
+                        return Clutter.EVENT_PROPAGATE;
+                    },
+                ]);
+            } else {
+                this._activitiesClickGesture = activitiesButton._clickGesture;
+                this._activitiesClickGesture.set_enabled(false);
+
+                const click = new Clutter.ClickGesture();
+                click.connect('recognize', () => {
+                    if (this.isInAppSpread &&
+                        Main.overview.shouldToggleByCornerOrButton())
+                        this.toggle(this.app);
+                });
+                activitiesButton.add_action_with_name(APP_SPREAD_RESTORE_ACTION, click);
+            }
+
+            let hasKeyReleaseVFunc = false;
+            try {
+                hasKeyReleaseVFunc =
+                    !!activitiesButton.constructor.prototype.vfunc_key_release_event;
+            } catch {}
+
+            if (hasKeyReleaseVFunc) {
+                this._vfuncInjections.add([
+                    activitiesButton.constructor.prototype,
+                    'key_release_event',
+                    function (keyEvent) {
+                        const keyval = keyEvent.get_key_symbol?.() ?? keyEvent.keyval;
+                        if (keyval === Clutter.KEY_Return || keyval === Clutter.KEY_space) {
+                            if (Main.overview.shouldToggleByCornerOrButton())
+                                appSpread._restoreDefaultOverview();
+                        }
+                        return Clutter.EVENT_PROPAGATE;
+                    },
+                ]);
+            } else {
+                this._methodInjections.add([
+                    activitiesButton.constructor.prototype,
+                    '_toggleAction',
+                    function (originalMethod, ...args) {
+                        /* eslint-disable no-invalid-this */
+                        if (appSpread.isInAppSpread &&
+                            Main.overview.shouldToggleByCornerOrButton()) {
+                            appSpread.toggle(appSpread.app);
+                            return Clutter.EVENT_STOP;
+                        }
+
+                        return originalMethod.call(this, ...args);
+                        /* eslint-enable no-invalid-this */
+                    },
+                ]);
+            }
         }
 
         this._signalHandlers.add(Main.overview.dash.showAppsButton, 'notify::checked', () => {
@@ -183,6 +228,9 @@ export class AppSpread {
         this._methodInjections.clear();
         this._signalHandlers.clear();
         this._vfuncInjections.clear();
+        Main.panel.statusArea?.activities.remove_action_by_name(APP_SPREAD_RESTORE_ACTION);
+        this._activitiesClickGesture.set_enabled(true);
+        this._activitiesClickGesture = null;
 
         // Check reason for leaving AppSpread was closing app windows and only one window left...
         if (this.windows.length === 1)

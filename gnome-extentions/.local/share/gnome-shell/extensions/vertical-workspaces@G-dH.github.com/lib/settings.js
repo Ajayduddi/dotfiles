@@ -56,6 +56,7 @@ export const Options = class Options {
             showAppsIconPosition: ['int', 'show-app-icon-position'],
             wsThumbnailScale: ['int', 'ws-thumbnail-scale'],
             wsThumbnailScaleAppGrid: ['int', 'ws-thumbnail-scale-appgrid'],
+            wsThumbnailScaleSearch: ['int', 'ws-thumbnail-scale-search'],
             secWsThumbnailScale: ['int', 'secondary-ws-thumbnail-scale'],
             showSearchEntry: ['boolean', 'show-search-entry'],
             centerSearch: ['boolean', 'center-search'],
@@ -117,6 +118,7 @@ export const Options = class Options {
             searchMaxResultsRows: ['int', 'search-max-results-rows'],
             searchAppGridMode: ['int', 'search-app-grid-mode'],
             searchIncludeSettings: ['boolean', 'search-include-settings'],
+            activateSettingsWindow: ['int', 'activate-settings-window'],
             dashShowWindowsBeforeActivation: ['int', 'dash-show-windows-before-activation'],
             dashIconScroll: ['int', 'dash-icon-scroll'],
             dashIsolateWorkspaces: ['boolean', 'dash-isolate-workspaces'],
@@ -144,7 +146,7 @@ export const Options = class Options {
             alwaysActivateSelectedWindow: ['boolean', 'always-activate-selected-window'],
             winPreviewSecBtnAction: ['int', 'win-preview-sec-mouse-btn-action'],
             winPreviewMidBtnAction: ['int', 'win-preview-mid-mouse-btn-action'],
-            winPreviewShowCloseButton: ['boolean', 'win-preview-show-close-button'],
+            winPreviewCloseButton: ['int', 'win-preview-close-button'],
             windowIconClickAction: ['int', 'window-icon-click-action'],
             winPreviewHeightCompensation: ['int', 'win-preview-height-compensation'],
             overlayKeyPrimary: ['int', 'overlay-key-primary'],
@@ -153,11 +155,12 @@ export const Options = class Options {
             overviewSortWindows: ['int', 'overview-sort-windows'],
             overviewSelectWindow: ['int', 'overview-select-window'],
             clickEmptyClose: ['boolean', 'click-empty-close'],
-            newWindowFocusFix: ['boolean', 'new-window-focus-fix'],
-            newWindowMonitorFix: ['boolean', 'new-window-monitor-fix'],
-            appGridPerformance: ['boolean', 'app-grid-performance'],
             highlightingStyle: ['int', 'highlighting-style'],
-            delayStartup: ['boolean', 'delay-startup'],
+
+            appGridPerformance: ['boolean', 'app-grid-performance'],
+            smoothOverviewAnimation: ['boolean', 'smooth-overview-animation'],
+            newWindowMonitorFix: ['boolean', 'new-window-monitor-fix'],
+            newWindowFocusFix: ['boolean', 'new-window-focus-fix'],
 
             workspaceSwitcherPopupModule: ['boolean', 'workspace-switcher-popup-module'],
             workspaceAnimationModule: ['boolean', 'workspace-animation-module'],
@@ -397,12 +400,12 @@ export const Options = class Options {
         this.WS_TMB_BOTTOM = this.WS_TMB_POSITION === 2;
         this.WS_TMB_LEFT = this.WS_TMB_POSITION === 3;
         this.WS_TMB_POSITION_ADJUSTMENT = this.get('wsTmbPositionAdjust') * -1 / 100; // range 1 to -1
-        this.SEC_WS_TMB_POSITION = this.get('secWsThumbnailsPosition');
-        this.SHOW_SEC_WS_TMB = this.SEC_WS_TMB_POSITION !== 3 && this.SHOW_WS_TMB;
-        this.SEC_WS_TMB_TOP = (this.SEC_WS_TMB_POSITION === 0 && !this.ORIENTATION) || (this.SEC_WS_TMB_POSITION === 2 && this.WS_TMB_TOP);
-        this.SEC_WS_TMB_RIGHT = (this.SEC_WS_TMB_POSITION === 1 && this.ORIENTATION) || (this.SEC_WS_TMB_POSITION === 2 && this.WS_TMB_RIGHT);
-        this.SEC_WS_TMB_BOTTOM = (this.SEC_WS_TMB_POSITION === 1 && !this.ORIENTATION) || (this.SEC_WS_TMB_POSITION === 2 && this.WS_TMB_BOTTOM);
-        this.SEC_WS_TMB_LEFT = (this.SEC_WS_TMB_POSITION === 0 && this.ORIENTATION) || (this.SEC_WS_TMB_POSITION === 2 && this.WS_TMB_LEFT);
+
+        const secWsTmbPosition = this.get('secWsThumbnailsPosition');
+        this.SEC_WS_TMB_TOP = (secWsTmbPosition === 0 && !this.ORIENTATION) || (secWsTmbPosition === 2 && this.WS_TMB_TOP);
+        this.SEC_WS_TMB_LEFT = (secWsTmbPosition === 0 && !!this.ORIENTATION) || (secWsTmbPosition === 2 && this.WS_TMB_LEFT);
+        this.SEC_WS_TMB_BOTTOM = (secWsTmbPosition === 1 && !this.ORIENTATION) || (secWsTmbPosition === 2 && this.WS_TMB_BOTTOM);
+        this.SEC_WS_TMB_RIGHT = (secWsTmbPosition === 1 && !!this.ORIENTATION) || (secWsTmbPosition === 2 && this.WS_TMB_RIGHT);
         // Translate position to 0 - 3
         this.SEC_WS_TMB_POSITION = [this.SEC_WS_TMB_TOP, this.SEC_WS_TMB_RIGHT, this.SEC_WS_TMB_BOTTOM, this.SEC_WS_TMB_LEFT].indexOf(true);
 
@@ -412,12 +415,15 @@ export const Options = class Options {
         this.SHOW_WST_LABELS_ON_HOVER = this.get('showWsTmbLabelsOnHover');
         this.CLOSE_WS_BUTTON_MODE = this.get('closeWsButtonMode');
 
-        // thumbnailsBox scale must be above 0 to avoid scale issues
-        this.TMB_ZERO_SCALE = 0.01;
-        this.MAX_THUMBNAIL_SCALE = this.get('wsThumbnailScale') / 100 + this.TMB_ZERO_SCALE;
-        this.MAX_THUMBNAIL_SCALE_APPGRID = this.get('wsThumbnailScaleAppGrid') / 100 + this.TMB_ZERO_SCALE;
-        this.MAX_THUMBNAIL_SCALE_STABLE = this.MAX_THUMBNAIL_SCALE === this.MAX_THUMBNAIL_SCALE_APPGRID;
-        this.SEC_MAX_THUMBNAIL_SCALE = this.get('secWsThumbnailScale') / 100 + this.TMB_ZERO_SCALE;
+        this.MAX_THUMBNAIL_SCALE = this.get('wsThumbnailScale') / 100;
+        this.MAX_THUMBNAIL_SCALE_APPGRID = this.get('wsThumbnailScaleAppGrid') / 100;
+        this.MAX_THUMBNAIL_SCALE_SEARCH = this.get('wsThumbnailScaleSearch') / 100;
+        this.SHOW_WS_TMB_WIN_PICKER = !!this.MAX_THUMBNAIL_SCALE;
+        this.SHOW_WS_TMB_SEARCH = !!this.MAX_THUMBNAIL_SCALE_SEARCH;
+        this.SHOW_WS_TMB_APPGRID = !!this.MAX_THUMBNAIL_SCALE_APPGRID;
+        this.MAX_THUMBNAIL_SCALE_STABLE = this.MAX_THUMBNAIL_SCALE === this.MAX_THUMBNAIL_SCALE_APPGRID === this.MAX_THUMBNAIL_SCALE_SEARCH;
+        this.SEC_MAX_THUMBNAIL_SCALE = this.get('secWsThumbnailScale') / 100;
+        this.SHOW_SEC_WS_TMB = secWsTmbPosition !== 3 && this.SEC_MAX_THUMBNAIL_SCALE > 0;
 
         this.WS_PREVIEW_SCALE = this.get('wsPreviewScale') / 100;
         this.SEC_WS_PREVIEW_SCALE = this.get('secWsPreviewScale') / 100;
@@ -480,6 +486,7 @@ export const Options = class Options {
         this.SEARCH_DELAY = this.SEARCH_VIEW_ANIMATION ? 100 : 0;
         this.SEARCH_APP_GRID_MODE = this.get('searchAppGridMode') && this.get('appDisplayModule') && this.get('searchModule');
         this.SEARCH_INCLUDE_SETTINGS = this.get('searchIncludeSettings');
+        this.ACTIVATE_SETTINGS_WINDOW = this.get('activateSettingsWindow');
         this.RESULTS_BLUR_RADIUS = 32;
 
         const option = this.get('appGridOrientation');
@@ -514,7 +521,6 @@ export const Options = class Options {
         this.APP_GRID_DASH_FIRST = this.APP_GRID_INCLUDE_DASH === 1;
 
         this.APP_GRID_NAMES_MODE = this.get('appGridNamesMode');
-        // Estimated space for 3 line title and default font
 
         this.APP_GRID_FOLDER_ICON_SIZE = this.get('appGridFolderIconSize');
         this.APP_GRID_FOLDER_ICON_GRID = this.get('appGridFolderIconGrid');
@@ -559,9 +565,9 @@ export const Options = class Options {
         this.WS_SW_POPUP_MODE = this.get('wsSwPopupMode');
 
         this.WS_ANIMATION = this.get('workspaceAnimation');
-        // Animation needs ws thumbnails
-        if (!this.SHOW_WS_TMB || this.MAX_THUMBNAIL_SCALE === this.TMB_ZERO_SCALE ||
-            this.MAX_THUMBNAIL_SCALE_APPGRID === this.TMB_ZERO_SCALE)
+        // WS animation needs ws thumbnails
+        if (!this.SHOW_WS_TMB || !this.MAX_THUMBNAIL_SCALE ||
+            !this.MAX_THUMBNAIL_SCALE_APPGRID)
             this.WS_ANIMATION = 0;
         this.WS_ANIMATION_SINGLE = this.WS_ANIMATION === 1;
         this.WS_ANIMATION_ALL = this.WS_ANIMATION === 2;
@@ -596,8 +602,10 @@ export const Options = class Options {
         this.ALWAYS_ACTIVATE_SELECTED_WINDOW = this.get('alwaysActivateSelectedWindow');
         this.WIN_PREVIEW_SEC_BTN_ACTION = this.get('winPreviewSecBtnAction');
         this.WIN_PREVIEW_MID_BTN_ACTION = this.get('winPreviewMidBtnAction');
-        this.SHOW_CLOSE_BUTTON = this.get('winPreviewShowCloseButton');
         this.WINDOW_ICON_CLICK_ACTION = this.get('windowIconClickAction');
+        this.SHOW_CLOSE_BUTTON = this.get('winPreviewCloseButton');
+        this.SHOW_SELECTED_CLOSE_BUTTON = this.SHOW_CLOSE_BUTTON === 1;
+        this.ALWAYS_SHOW_CLOSE_BUTTON = this.SHOW_CLOSE_BUTTON === 2;
 
         this.OVERLAY_KEY_PRIMARY = this.get('overlayKeyPrimary');
         this.OVERLAY_KEY_SECONDARY = this.get('overlayKeySecondary');
@@ -613,9 +621,7 @@ export const Options = class Options {
         this.HIGHLIGHT_UNDERLINE = this.HIGHLIGHTING_STYLE === 1;
         this.HIGHLIGHT_NONE = this.HIGHLIGHTING_STYLE === 2;
 
-        this.DELAY_STARTUP = this.get('delayStartup');
-        this.DELAY_OVERVIEW_ANIMATION = true;
-        this.DELAY_PER_WINDOW = 4;
+        this.SMOOTH_OVERVIEW_ANIMATION = this.get('smoothOverviewAnimation');
 
         this.SEARCH_ENTRY_POSITION_TOP = this.SHOW_SEARCH_ENTRY;
         this.USE_THUMBNAILS_IN_APP_GRID = true;

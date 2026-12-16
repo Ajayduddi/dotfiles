@@ -15,6 +15,7 @@ Make your dev environment reproducible and tidy. This repo uses GNU Stow to syml
 - [💾 Backup and ♻️ Restore](#-backup-and-️-restore)
 - [🧩 Stow tips](#-stow-tips)
 - [🧭 Common workflows](#-common-workflows)
+- [🛡️ Firewall blocklists](#firewall-blocklists)
 - [🔐 Pre-push safety](#-pre-push-safety)
 - [🧩 Customize](#-customize)
 
@@ -144,8 +145,74 @@ bash backup-dotfiles.sh
 
 - Preview firewall updates
 ```bash
-./scripts/firewall.sh --dry-run --enable-all-sources
+bash scripts/firewall.sh --dry-run --auto-update --verbose
 ```
+
+---
+
+<a id="firewall-blocklists"></a>
+
+## 🛡️ **Firewall blocklists**
+
+Use one command on Fedora, Ubuntu, Debian, and similar Linux systems:
+
+```bash
+sudo bash scripts/firewall.sh
+```
+
+It detects the distro, installs or repairs the native backend when needed, downloads threat feeds, stages clean source files, applies the nftables blocklist table, and restarts the blocklist service.
+
+What the script manages:
+- Normal firewall policy remains with the distro firewall: `firewalld` on Fedora/RHEL, usually `ufw` on Ubuntu/Debian, or plain `nftables` on minimal systems.
+- Large malware/suspicious lists are stored as source files in `/var/lib/pi-nft-blocklists/src/`.
+- `/usr/local/sbin/pi-nft-blocklists-build` converts those sources into efficient native nftables sets.
+- The active blocklist table is `table inet pi_blocklists`.
+- `pi-nft-blocklists.service` reapplies the blocklists at boot.
+
+Why this design: huge firewalld XML ipsets caused high memory use, high CPU, and D-Bus timeouts. Native nftables sets handle large address lists much better. The same design also avoids slowing Ubuntu/UFW with thousands of individual deny rules.
+
+Safe preview:
+```bash
+bash scripts/firewall.sh --dry-run --verbose
+```
+
+Check current state:
+```bash
+bash scripts/firewall.sh --status --verbose
+```
+
+Backend setup is automatic during a normal run. To install or repair only the backend without updating feeds:
+```bash
+sudo bash scripts/firewall.sh --setup-backend --verbose
+```
+
+By default, each update backs up `/var/lib/pi-nft-blocklists/src/`, then replaces existing files whose names contain `malware` or `suspicious` with the freshly generated managed lists:
+
+```text
+/var/lib/pi-nft-blocklists/src/malware-blocklist.txt
+/var/lib/pi-nft-blocklists/src/suspicious-blocklist.txt
+```
+
+Use `--preserve-extra-sources` only if you intentionally keep additional local malware/suspicious source files in that directory.
+
+Ubuntu/UFW safety: Ubuntu docs warn that active `ufw` and direct native nftables rules can interact unexpectedly. If UFW is active, the script refuses live updates by default. The cleaner setup is to keep UFW disabled and let this native nftables backend handle large blocklists. To opt in after reviewing the combined ruleset:
+
+```bash
+sudo bash scripts/firewall.sh --allow-ufw-nft-coexistence
+```
+
+Useful extras:
+```bash
+# Remove old firewalld malware/suspicious ipsets and rich rules.
+sudo bash scripts/firewall.sh --cleanup-legacy-firewalld
+
+# Include broader optional feeds.
+sudo bash scripts/firewall.sh --enable-all-sources
+
+# Skip automatic backend setup for strict/manual runs.
+sudo bash scripts/firewall.sh --no-auto-setup
+```
+
 
 ---
 

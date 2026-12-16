@@ -1,176 +1,60 @@
-[apps/overgrive]
-mime-ext-document='docx'
-mime-ext-drawing='svg'
-mime-ext-presentation='pptx'
-mime-ext-spreadsheet='xlsx'
-remove-items='True'
-
-[com/usebottles/bottles]
-show-sandbox-warning=false
-startup-view='page_list'
-window-height=914
-window-width=851
-
-[org/fedorahosted/background-logo-extension]
-logo-always-visible=true
-logo-border=uint32 77
-logo-opacity=uint32 94
-logo-position='bottom-right'
-logo-size=6.7948717948717947
-
 [org/fedoraproject/FirewallConfig]
 show-active-bindings=true
 show-ipsets=true
 
-[org/freedesktop/folks]
-primary-store='eds:1937f34481de9461616fa2c6a8ae1cef199a08d1'
-
-[org/gnome/Characters]
-recent-characters=['⦁', '⌊', '׆', '׀', '⤷']
-
-[org/gnome/Connections]
-first-run=false
-
-[org/gnome/Contacts]
-did-initial-setup=true
-window-fullscreen=false
-window-height=1152
-window-maximized=true
-window-width=2048
-
-[org/gnome/GWeather4]
-temperature-unit='centigrade'
+[org/gnome/Loupe]
+show-properties=false
 
 [org/gnome/Ptyxis]
 cursor-shape='ibeam'
-default-profile-uuid='7ffc1d72c0fa8021cdb3005267eed1a3'
-font-name='JetBrainsMono Nerd Font 12'
-interface-style='dark'
-profile-uuids=['7ffc1d72c0fa8021cdb3005267eed1a3']
-restore-window-size=true
-scrollbar-policy='always'
-use-system-font=false
-window-size=(uint32 202, uint32 45)
+default-profile-uuid='a9b0c5bf52b2bc932a05a66d69fccaa8'
+profile-uuids=['a9b0c5bf52b2bc932a05a66d69fccaa8']
+use-system-font=true
+window-size=(uint32 212, uint32 51)
 
-[org/gnome/Ptyxis/Profiles/7ffc1d72c0fa8021cdb3005267eed1a3]
-bold-is-bright=true
-cell-height-scale=1.1000000000000001
-login-shell=false
-palette='Seti'
-scroll-on-output=true
-scrollback-lines=99999
-use-custom-command=false
+[org/gnome/Ptyxis/Profiles/a9b0c5bf52b2bc932a05a66d69fccaa8]
+palette='gnome'
 
 [org/gnome/Ptyxis/Shortcuts]
-close-tab='<Alt>w'
-close-window='<Control>q'
-copy-clipboard='<Control>c'
+close-tab='<Control>w'
 new-tab='<Control>t'
-new-window='<Control>n'
-paste-clipboard='<Control>v'
-search='<Control><Alt>s'
-select-all='<Control>a'
+tab-overview='<Control>o'
 undo-close-tab='<Shift><Control>t'
 
-[org/gnome/Snapshot]
-is-maximized=false
-window-height=1085
-window-width=2048
-
-[org/gnome/TextEditor]
-auto-indent=true
-highlight-current-line=true
-last-save-directory='file:///home/ajay/Desktop'
-show-line-numbers=true
-show-map=false
-show-right-margin=false
-style-scheme='classic-dark'
-use-system-font=true
-wrap-text=true
-
-[org/gnome/Totem]
-active-plugins=['vimeo', 'variable-rate', 'skipto', 'screenshot', 'screensaver', 'save-file', 'rotation', 'recent', 'movie-properties', 'open-directory', 'mpris', 'autoload-subtitles', 'apple-trailers']
-subtitle-encoding='UTF-8'
+[org/gnome/Showtime/State]
+is-maximized=true
 
 [org/gnome/Weather]
-locations=[<(uint32 2, <('Hyderabad', 'VOHY', true, [(0.30455995447301049, 1.3695016922159813)], [(0.30325580954933529, 1.3696374264719091)])>)>]
-window-height=916
+locations=[<(uint32 2, <('Visakhapatnam Airport/INS Dega Air Station', 'VOVZ', false, [(0.30929173406138488, 1.4525405659416397)], @a(dd) [])>)>, <(uint32 2, <('Indianapolis International Airport', 'KIND', false, [(0.69333204535474746, -1.5059040078213661)], @a(dd) [])>)>]
+window-height=506
 window-maximized=false
-window-width=851
+window-width=587
 
 [org/gnome/baobab/ui]
-active-chart='treemap'
-is-maximized=true
-window-size=(2048, 1152)
-
-[org/gnome/boxes]
-first-run=false
-view='icon-view'
-window-maximized=false
-window-position=[26, 23]
-window-size=[1712, 963]
+is-maximized=false
+window-size=(960, 600)
 
 [org/gnome/calculator]
-accuracy=9
-angle-units='degrees'
 base=10
 button-mode='basic'
-number-format='automatic'
-refresh-interval=604800
-show-thousands=true
-show-zeroes=false
-source-currency=''
 source-units=['degree']
-target-currency=''
 target-units=['radian']
 unit-category='angle'
 window-maximized=false
 window-size=(360, 616)
-word-size=64
-
-[org/gnome/calendar]
-active-view='month'
-window-maximized=false
-window-size=(1018, 1144)
-
-[org/gnome/clocks/state/window]
-maximized=false
-panel-id='world'
-size=(2048, 1152)
 
 [org/gnome/control-center]
-last-panel='wifi'
-window-state=(2048, 1152, true)
-
-[org/gnome/desktop/a11y/applications]
-screen-keyboard-enabled=false
-screen-magnifier-enabled=false
-screen-reader-enabled=false
-
-[org/gnome/desktop/a11y/interface]
-high-contrast=false
-show-status-shapes=false
-
-[org/gnome/desktop/a11y/keyboard]
-togglekeys-enable=false
+last-panel='bluetooth'
+window-state=(980, 685, false)
 
 [org/gnome/desktop/a11y/magnifier]
-mag-factor=2.0
+cross-hairs-length=58
 
 [org/gnome/desktop/app-folders]
-folder-children=['Utilities', 'YaST', 'Pardus', 'b608b34e-7818-4b6b-aee0-f2cadffd2354', '4fb04e1d-cc2d-4516-b42a-02e66836427c', '1a8833c4-29bb-4864-b189-90ac9b6de4e8', '4a3288fb-5d19-4eb2-a13d-10e063acc784']
+folder-children=['System', 'Utilities', 'YaST', 'Pardus', '0065a9af-c77f-4339-8358-22df16f514fb']
 
-[org/gnome/desktop/app-folders/folders/1a8833c4-29bb-4864-b189-90ac9b6de4e8]
-apps=['org.kde.kdeconnect-settings.desktop', 'org.kde.kdeconnect.sms.desktop', 'org.kde.kdeconnect.nonplasma.desktop', 'org.kde.kdeconnect.app.desktop']
-name='KDE Connect'
-translate=false
-
-[org/gnome/desktop/app-folders/folders/4a3288fb-5d19-4eb2-a13d-10e063acc784]
-apps=['wps-office-et.desktop', 'wps-office-wps.desktop', 'wps-office-pdf.desktop', 'wps-office-wpp.desktop']
-name='Office'
-
-[org/gnome/desktop/app-folders/folders/4fb04e1d-cc2d-4516-b42a-02e66836427c]
-apps=['libreoffice-impress.desktop', 'libreoffice-writer.desktop', 'libreoffice-calc.desktop']
+[org/gnome/desktop/app-folders/folders/0065a9af-c77f-4339-8358-22df16f514fb]
+apps=['libreoffice-calc.desktop', 'libreoffice-impress.desktop', 'libreoffice-writer.desktop']
 name='Office'
 
 [org/gnome/desktop/app-folders/folders/Pardus]
@@ -178,11 +62,14 @@ categories=['X-Pardus-Apps']
 name='X-Pardus-Apps.directory'
 translate=true
 
+[org/gnome/desktop/app-folders/folders/System]
+apps=['org.gnome.baobab.desktop', 'org.gnome.DiskUtility.desktop', 'org.gnome.Logs.desktop', 'org.freedesktop.MalcontentControl.desktop', 'org.gnome.SystemMonitor.desktop', 'org.gnome.Tour.desktop', 'org.gnome.Yelp.desktop', 'org.freedesktop.GnomeAbrt.desktop']
+name='X-GNOME-Shell-System.directory'
+translate=true
+
 [org/gnome/desktop/app-folders/folders/Utilities]
-apps=['org.freedesktop.GnomeAbrt.desktop', 'org.gnome.Connections.desktop', 'org.gnome.DiskUtility.desktop', 'simple-scan.desktop', 'org.gnome.Evince.desktop', 'org.gnome.font-viewer.desktop', 'org.gnome.Loupe.desktop', 'org.freedesktop.MalcontentControl.desktop', 'org.gnome.tweaks.desktop', 'org.gnome.World.PikaBackup.desktop', 'ranger.desktop', 'org.fedoraproject.MediaWriter.desktop', 'firewall-config.desktop', 'org.gnome.Logs.desktop', 'org.gnome.SimpleScan.desktop', 'org.gnome.Papers.desktop', 'org.gnome.baobab.desktop']
-categories=['X-GNOME-Utilities']
-excluded-apps=['org.gnome.Yelp.desktop']
-name='X-GNOME-Utilities.directory'
+apps=['org.gnome.Connections.desktop', 'org.gnome.Papers.desktop', 'org.gnome.font-viewer.desktop', 'org.gnome.Loupe.desktop', 'org.gnome.Characters.desktop', 'org.gnome.SimpleScan.desktop', 'java-25-openjdk-jconsole.desktop']
+name='X-GNOME-Shell-Utilities.directory'
 translate=true
 
 [org/gnome/desktop/app-folders/folders/YaST]
@@ -190,22 +77,13 @@ categories=['X-SuSE-YaST']
 name='suse-yast.directory'
 translate=true
 
-[org/gnome/desktop/app-folders/folders/b608b34e-7818-4b6b-aee0-f2cadffd2354]
-apps=['org.gnome.Tour.desktop', 'java-21-openjdk-jconsole.desktop', 'yelp.desktop', 'com.desktop.ding.desktop', 'org.gnome.Yelp.desktop']
-name='Help'
-translate=false
-
 [org/gnome/desktop/background]
 color-shading-type='solid'
 picture-options='zoom'
-picture-uri='file:///home/ajay/.config/background'
-picture-uri-dark='file:///home/ajay/.config/background'
-primary-color='#26a269'
-secondary-color='#000000'
-show-desktop-icons=true
-
-[org/gnome/desktop/break-reminders]
-selected-breaks=@as []
+picture-uri='file:///usr/share/backgrounds/gnome/tubes-l.jxl'
+picture-uri-dark='file:///usr/share/backgrounds/gnome/tubes-d.jxl'
+primary-color='#010000'
+secondary-color='#270F06'
 
 [org/gnome/desktop/break-reminders/eyesight]
 play-sound=true
@@ -218,46 +96,28 @@ play-sound=true
 [org/gnome/desktop/calendar]
 show-weekdate=false
 
-[org/gnome/desktop/datetime]
-automatic-timezone=true
-
 [org/gnome/desktop/input-sources]
-per-window=false
-show-all-sources=true
+current=uint32 0
 sources=[('xkb', 'us')]
-xkb-options=['lv3:ralt_switch']
 
 [org/gnome/desktop/interface]
 clock-format='12h'
-clock-show-date=false
-clock-show-seconds=false
-clock-show-weekday=false
+clock-show-seconds=true
 color-scheme='prefer-dark'
-cursor-size=24
-cursor-theme='Adwaita'
-document-font-name='Segoe UI 12'
-enable-animations=true
+document-font-name='Cantarell Bold 12'
+enable-animations=false
 enable-hot-corners=true
 font-antialiasing='rgba'
 font-hinting='medium'
-font-name='Cantarell Bold 12'
-gtk-key-theme='Default'
+font-name='Cantarell 11'
 gtk-theme='MacTahoe-Dark-solid'
 icon-theme='Colloid'
-monospace-font-name='JetBrainsMono Nerd Font Medium 11'
-overlay-scrolling=true
+monospace-font-name='CodeNewRoman Nerd Font Mono 12'
 show-battery-percentage=true
 toolkit-accessibility=false
 
-[org/gnome/desktop/media-handling]
-autorun-never=true
-autorun-x-content-ignore=@as []
-autorun-x-content-open-folder=@as []
-autorun-x-content-start-app=['x-content/ostree-repository', 'x-content/unix-software']
-
 [org/gnome/desktop/notifications]
-application-children=['ulauncher', 'org-gnome-software', 'gnome-power-panel', 'org-mozilla-firefox', 'org-gnome-nautilus', 'net-thunderbird-thunderbird', 'org-gnome-baobab', 'com-rtosta-zapzap', 'com-mattjakeman-extensionmanager', 'org-freedesktop-problems-applet', 'com-usebottles-bottles', 'megasync', 'net-codelogistics-webapps', 'org-kde-kdeconnect-daemon', 'org-gnome-shell-extensions-gsconnect', 'org-gnome-evolution-alarm-notify', 'gnome-printers-panel', 'app-zen-browser-zen', 'userapp-zen-xu3ma3', 'waveterm', 'io-github-tobagin-karere', 'org-gnome-shell-extensions', 'org-gnome-ptyxis', 'code', 'org-gnome-rhythmbox3', 'org-gnome-characters', 'arattai', 'org-gnome-totem', 'gnome-about-panel', 'org-gnome-showtime', 'io-github-alainm23-planify', 'chrome-gfgbgjphjkdhefmnmbhogcpckgpapbag-profile-2', 'google-chrome', 'de-haeckerfelix-audiosharing', 'org-gnome-tweaks', 'gnome-wellbeing-panel', 'debbox-codetantra-sea', 'antigravity', 'io-gitlab-adhami3310-impression']
-show-banners=true
+application-children=['org-gnome-software', 'gnome-printers-panel', 'org-freedesktop-problems-applet', 'com-mattjakeman-extensionmanager', 'app-zen-browser-zen', 'gnome-about-panel', 'gnome-power-panel', 'google-chrome', 'org-fedoraproject-mediawriter', 'docker-desktop', 'org-pgadmin-pgadmin4', 'antigravity', 'org-gnome-showtime', 'org-cryptomator-cryptomator', 'org-onlyoffice-desktopeditors', 'dev-zed-zed', 'brave-browser', 'org-gnome-nautilus', 'stirling-pdf', 'org-gnome-calculator', 'org-gnome-goa-daemon', 'chatgpt', 'com-microsoft-vscode', 'org-mozilla-firefox', 'bruno', 'org-gnome-baobab']
 
 [org/gnome/desktop/notifications/application/antigravity]
 application-id='antigravity.desktop'
@@ -265,29 +125,26 @@ application-id='antigravity.desktop'
 [org/gnome/desktop/notifications/application/app-zen-browser-zen]
 application-id='app.zen_browser.zen.desktop'
 
-[org/gnome/desktop/notifications/application/arattai]
-application-id='arattai.desktop'
+[org/gnome/desktop/notifications/application/brave-browser]
+application-id='brave-browser.desktop'
 
-[org/gnome/desktop/notifications/application/chrome-gfgbgjphjkdhefmnmbhogcpckgpapbag-profile-2]
-application-id='chrome-gfgbgjphjkdhefmnmbhogcpckgpapbag-Profile_2.desktop'
+[org/gnome/desktop/notifications/application/bruno]
+application-id='bruno.desktop'
 
-[org/gnome/desktop/notifications/application/code]
-application-id='code.desktop'
+[org/gnome/desktop/notifications/application/chatgpt]
+application-id='chatgpt.desktop'
 
 [org/gnome/desktop/notifications/application/com-mattjakeman-extensionmanager]
 application-id='com.mattjakeman.ExtensionManager.desktop'
 
-[org/gnome/desktop/notifications/application/com-rtosta-zapzap]
-application-id='com.rtosta.zapzap.desktop'
+[org/gnome/desktop/notifications/application/com-microsoft-vscode]
+application-id='com.microsoft.VSCode.desktop'
 
-[org/gnome/desktop/notifications/application/com-usebottles-bottles]
-application-id='com.usebottles.bottles.desktop'
+[org/gnome/desktop/notifications/application/dev-zed-zed]
+application-id='dev.zed.Zed.desktop'
 
-[org/gnome/desktop/notifications/application/de-haeckerfelix-audiosharing]
-application-id='de.haeckerfelix.AudioSharing.desktop'
-
-[org/gnome/desktop/notifications/application/debbox-codetantra-sea]
-application-id='debbox-codetantra-sea.desktop'
+[org/gnome/desktop/notifications/application/docker-desktop]
+application-id='docker-desktop.desktop'
 
 [org/gnome/desktop/notifications/application/gnome-about-panel]
 application-id='gnome-about-panel.desktop'
@@ -298,29 +155,14 @@ application-id='gnome-power-panel.desktop'
 [org/gnome/desktop/notifications/application/gnome-printers-panel]
 application-id='gnome-printers-panel.desktop'
 
-[org/gnome/desktop/notifications/application/gnome-wellbeing-panel]
-application-id='gnome-wellbeing-panel.desktop'
-
 [org/gnome/desktop/notifications/application/google-chrome]
 application-id='google-chrome.desktop'
 
-[org/gnome/desktop/notifications/application/io-github-alainm23-planify]
-application-id='io.github.alainm23.planify.desktop'
+[org/gnome/desktop/notifications/application/org-cryptomator-cryptomator]
+application-id='org.cryptomator.Cryptomator.desktop'
 
-[org/gnome/desktop/notifications/application/io-github-tobagin-karere]
-application-id='io.github.tobagin.karere.desktop'
-
-[org/gnome/desktop/notifications/application/io-gitlab-adhami3310-impression]
-application-id='io.gitlab.adhami3310.Impression.desktop'
-
-[org/gnome/desktop/notifications/application/megasync]
-application-id='megasync.desktop'
-
-[org/gnome/desktop/notifications/application/net-codelogistics-webapps]
-application-id='net.codelogistics.webapps.desktop'
-
-[org/gnome/desktop/notifications/application/net-thunderbird-thunderbird]
-application-id='net.thunderbird.Thunderbird.desktop'
+[org/gnome/desktop/notifications/application/org-fedoraproject-mediawriter]
+application-id='org.fedoraproject.MediaWriter.desktop'
 
 [org/gnome/desktop/notifications/application/org-freedesktop-problems-applet]
 application-id='org.freedesktop.problems.applet.desktop'
@@ -328,26 +170,14 @@ application-id='org.freedesktop.problems.applet.desktop'
 [org/gnome/desktop/notifications/application/org-gnome-baobab]
 application-id='org.gnome.baobab.desktop'
 
-[org/gnome/desktop/notifications/application/org-gnome-characters]
-application-id='org.gnome.Characters.desktop'
+[org/gnome/desktop/notifications/application/org-gnome-calculator]
+application-id='org.gnome.Calculator.desktop'
 
-[org/gnome/desktop/notifications/application/org-gnome-evolution-alarm-notify]
-application-id='org.gnome.Evolution-alarm-notify.desktop'
+[org/gnome/desktop/notifications/application/org-gnome-goa-daemon]
+application-id='org.gnome.goa-daemon.desktop'
 
 [org/gnome/desktop/notifications/application/org-gnome-nautilus]
 application-id='org.gnome.Nautilus.desktop'
-
-[org/gnome/desktop/notifications/application/org-gnome-ptyxis]
-application-id='org.gnome.Ptyxis.desktop'
-
-[org/gnome/desktop/notifications/application/org-gnome-rhythmbox3]
-application-id='org.gnome.Rhythmbox3.desktop'
-
-[org/gnome/desktop/notifications/application/org-gnome-shell-extensions-gsconnect]
-application-id='org.gnome.Shell.Extensions.GSConnect.desktop'
-
-[org/gnome/desktop/notifications/application/org-gnome-shell-extensions]
-application-id='org.gnome.Shell.Extensions.desktop'
 
 [org/gnome/desktop/notifications/application/org-gnome-showtime]
 application-id='org.gnome.Showtime.desktop'
@@ -355,119 +185,77 @@ application-id='org.gnome.Showtime.desktop'
 [org/gnome/desktop/notifications/application/org-gnome-software]
 application-id='org.gnome.Software.desktop'
 
-[org/gnome/desktop/notifications/application/org-gnome-totem]
-application-id='org.gnome.Totem.desktop'
-
-[org/gnome/desktop/notifications/application/org-gnome-tweaks]
-application-id='org.gnome.tweaks.desktop'
-
-[org/gnome/desktop/notifications/application/org-kde-kdeconnect-daemon]
-application-id='org.kde.kdeconnect.daemon.desktop'
-
 [org/gnome/desktop/notifications/application/org-mozilla-firefox]
 application-id='org.mozilla.firefox.desktop'
 
-[org/gnome/desktop/notifications/application/ulauncher]
-application-id='ulauncher.desktop'
+[org/gnome/desktop/notifications/application/org-onlyoffice-desktopeditors]
+application-id='org.onlyoffice.desktopeditors.desktop'
 
-[org/gnome/desktop/notifications/application/userapp-zen-xu3ma3]
-application-id='userapp-Zen-XU3MA3.desktop'
+[org/gnome/desktop/notifications/application/org-pgadmin-pgadmin4]
+application-id='org.pgadmin.pgadmin4.desktop'
 
-[org/gnome/desktop/notifications/application/waveterm]
-application-id='waveterm.desktop'
+[org/gnome/desktop/notifications/application/stirling-pdf]
+application-id='Stirling PDF.desktop'
 
 [org/gnome/desktop/peripherals/keyboard]
 numlock-state=true
 
 [org/gnome/desktop/peripherals/mouse]
-accel-profile='default'
-double-click=252
-left-handed=false
-speed=0.13725490196078427
+speed=0.0
 
 [org/gnome/desktop/peripherals/touchpad]
-disable-while-typing=true
-speed=0.28395061728395055
+speed=0.16239316239316248
 two-finger-scrolling-enabled=true
 
 [org/gnome/desktop/privacy]
-recent-files-max-age=30
-remove-old-temp-files=true
-remove-old-trash-files=true
+report-technical-problems=false
+
+[org/gnome/desktop/screen-time-limits]
+daily-limit-seconds=uint32 28800
 
 [org/gnome/desktop/screensaver]
 color-shading-type='solid'
 picture-options='zoom'
-picture-uri='file:///usr/share/backgrounds/gnome/fold-l.jxl'
-primary-color='#26a269'
-secondary-color='#000000'
+picture-uri='file:///usr/share/backgrounds/gnome/tubes-l.jxl'
+primary-color='#010000'
+secondary-color='#270F06'
 
 [org/gnome/desktop/search-providers]
-disabled=['org.gnome.Contacts.desktop', 'org.gnome.Nautilus.desktop', 'org.gnome.Boxes.desktop', 'org.mozilla.firefox.desktop']
+disabled=@as []
+enabled=['org.gnome.Weather.desktop']
 sort-order=['org.gnome.Settings.desktop', 'org.gnome.Contacts.desktop', 'org.gnome.Nautilus.desktop']
-
-[org/gnome/desktop/session]
-idle-delay=uint32 600
 
 [org/gnome/desktop/sound]
 event-sounds=true
 theme-name='__custom'
 
 [org/gnome/desktop/wm/keybindings]
-maximize=['<Super>Up']
-move-to-workspace-down=['<Control><Shift><Alt>Down', '<Super><Shift>Page_Down']
-move-to-workspace-left=['<Super><Shift><Alt>Left', '<Control><Shift><Alt>Left']
-move-to-workspace-right=['<Super><Shift><Alt>Right', '<Control><Shift><Alt>Right']
-move-to-workspace-up=['<Control><Shift><Alt>Up', '<Super><Shift>Page_Up']
+move-to-workspace-down=['<Shift><Control><Alt>Down', '<Super><Shift>Page_Down']
+move-to-workspace-left=['<Super><Shift>KP_Prior', '<Super><Shift><Alt>Left', '<Control><Shift><Alt>Left']
+move-to-workspace-right=['<Super><Shift>KP_Next', '<Super><Shift><Alt>Right', '<Control><Shift><Alt>Right']
+move-to-workspace-up=['<Shift><Control><Alt>Up', '<Super><Shift>Page_Up']
 show-desktop=['<Super>d']
-switch-applications=['<Alt>Tab']
-switch-applications-backward=['<Shift><Alt>Tab']
+switch-to-workspace-2=['<Alt><Super>2']
+switch-to-workspace-3=['<Alt><Super>3']
+switch-to-workspace-4=['<Alt><Super>4']
 switch-to-workspace-down=['<Control><Alt>Down', '<Super>Page_Down']
-switch-to-workspace-left=['<Super><Alt>Left', '<Control><Alt>Left']
-switch-to-workspace-right=['<Super><Alt>Right', '<Control><Alt>Right']
+switch-to-workspace-left=['<Super>KP_Prior', '<Super><Alt>Left', '<Control><Alt>Left']
+switch-to-workspace-right=['<Super>KP_Next', '<Super><Alt>Right', '<Control><Alt>Right']
 switch-to-workspace-up=['<Control><Alt>Up', '<Super>Page_Up']
-unmaximize=['<Super>Down', '<Alt>F5']
 
 [org/gnome/desktop/wm/preferences]
 button-layout='appmenu:minimize,maximize,close'
 
-[org/gnome/evince/default]
-continuous=true
-dual-page=false
-dual-page-odd-left=true
-enable-spellchecking=true
-fullscreen=false
-inverted-colors=false
-show-sidebar=false
-sidebar-page='thumbnails'
-sidebar-size=148
-sizing-mode='free'
-window-ratio=(1.7095959595959596, 0.67810457516339873)
-zoom=0.70710676908493042
-
-[org/gnome/evolution-data-server]
-migrated=true
-
 [org/gnome/evolution-data-server/calendar]
-notify-window-height=920
-notify-window-paned-position=80
-notify-window-width=851
-notify-window-x=45
-notify-window-y=29
 reminders-past=@as []
-
-[org/gnome/evolution]
-default-address-book='1937f34481de9461616fa2c6a8ae1cef199a08d1'
-default-calendar='1c078a72499b91f19f4a9c27e8ed1b72c29dfbf6'
 
 [org/gnome/gnome-system-monitor]
 current-tab='resources'
-maximized=true
-resources-cpu-expanded=true
-show-dependencies=true
-show-whose-processes='all'
-window-height=1152
-window-width=2048
+maximized=false
+show-dependencies=false
+show-whose-processes='user'
+window-height=720
+window-width=800
 
 [org/gnome/gnome-system-monitor/proctree]
 col-26-visible=false
@@ -479,126 +267,58 @@ sort-order=0
 [org/gnome/login-screen]
 enable-fingerprint-authentication=true
 enable-smartcard-authentication=false
-
-[org/gnome/maps]
-last-viewed-location=[22.285098879307185, 73.365389887516159]
-map-type='MapsVectorSource'
-transportation-type='pedestrian'
-window-maximized=false
-window-size=[2048, 1152]
-zoom-level=19
+enable-switchable-authentication=false
 
 [org/gnome/mutter]
 edge-tiling=true
-overlay-key='Super_L'
+experimental-features=['scale-monitor-framebuffer']
 workspaces-only-on-primary=true
-
-[org/gnome/mutter/keybindings]
-toggle-tiled-left=['<Super>Left']
-toggle-tiled-right=['<Super>Right']
-
-[org/gnome/nautilus/icon-view]
-default-zoom-level='medium'
-
-[org/gnome/nautilus/list-view]
-default-zoom-level='medium'
-use-tree-view=false
 
 [org/gnome/nautilus/preferences]
 default-folder-viewer='icon-view'
-fts-enabled=true
 migrated-gtk-settings=true
-search-filter-time-type='last_modified'
-show-delete-permanently=false
 
 [org/gnome/nautilus/window-state]
-initial-size=(2048, 1152)
-initial-size-file-chooser=(1018, 797)
-maximized=false
+initial-size=(890, 550)
+initial-size-file-chooser=(890, 550)
+maximized=true
 
-[org/gnome/nm-applet/eap/62f1234f-8f74-3cb0-bcfb-e48a48db14db]
-ignore-ca-cert=false
-ignore-phase2-ca-cert=false
+[org/gnome/papers]
+document-directory=@ms '/home/ajay/Downloads'
+night-mode=false
 
-[org/gnome/nm-applet/eap/69ca330a-2c57-45a8-ba69-d4a125e6886b]
-ignore-ca-cert=false
-ignore-phase2-ca-cert=false
+[org/gnome/papers/default]
+annot-color='yellow'
+continuous=true
+dual-page=false
+dual-page-odd-left=true
+enable-spellchecking=true
+eraser-mode-objects='true'
+highlight-color='yellow'
+highlight-stroke=2.0
+pen-color='blue'
+pen-stroke=1.0
+show-sidebar=true
+sizing-mode='free'
+text-color='blue'
+window-height=1080
+window-maximized=false
+zoom=0.38820108332245801
 
-[org/gnome/nm-applet/eap/9fa368b4-a140-39d1-a672-b44717e39a0e]
-ignore-ca-cert=false
-ignore-phase2-ca-cert=false
-
-[org/gnome/nm-applet/eap/b830d1c7-9188-481f-99b9-30759d0a3606]
-ignore-ca-cert=false
-ignore-phase2-ca-cert=false
-
-[org/gnome/nm-applet/eap/b8ee02d6-5b84-4352-91a2-be37861e3ff7]
-ignore-ca-cert=false
-ignore-phase2-ca-cert=false
-
-[org/gnome/nm-applet/eap/db6b0f51-1055-4611-89d3-7ff435547c63]
-ignore-ca-cert=false
-ignore-phase2-ca-cert=false
-
-[org/gnome/portal/filechooser/antigravity]
-last-folder-path='/run/media/ajay/Shared Drive/CodeTantra/Project-Management-CT'
-
-[org/gnome/portal/filechooser/beekeeper-studio]
-last-folder-path='/home/ajay/.config/beekeeper-studio'
-
-[org/gnome/portal/filechooser/ca.edestcroix.Recordbox]
-last-folder-path='/home/ajay/Music'
-
-[org/gnome/portal/filechooser/code]
-last-folder-path='/run/media/ajay/Shared Drive/parul/puhackathon'
-
-[org/gnome/portal/filechooser/com.boxy_svg.BoxySVG]
-last-folder-path='/run/media/ajay/Shared Drive/parul/puhackathon 3.0/public/assets'
-
-[org/gnome/portal/filechooser/com.collabora.Office]
-last-folder-path='/run/media/ajay/Shared Drive/parul'
-
-[org/gnome/portal/filechooser/com.getpostman.Postman]
+[org/gnome/portal/filechooser/app.zen_browser.zen]
 last-folder-path='/home/ajay/Downloads'
 
 [org/gnome/portal/filechooser/com.google.Chrome]
-last-folder-path='/home/ajay/Desktop'
+last-folder-path='/run/media/ajay/New Volume/My Docs'
 
-[org/gnome/portal/filechooser/com.logseq.Logseq]
-last-folder-path='/home/ajay/My-Notes'
+[org/gnome/portal/filechooser/com.microsoft.VSCode]
+last-folder-path='/run/media/ajay/Shared Drive/AI Assistence/chat-automation-platform'
 
-[org/gnome/portal/filechooser/com.usebottles.bottles]
-last-folder-path='/home/ajay/Downloads/HeidiSQL_12.10_64_Portable'
-
-[org/gnome/portal/filechooser/com.visualstudio.code]
-last-folder-path='/run/media/ajay/New Volume/projects/MediLab_College/medilab'
-
-[org/gnome/portal/filechooser/google-chrome]
-last-folder-path='/home/ajay/Downloads'
-
-[org/gnome/portal/filechooser/io.bassi.Amberol]
-last-folder-path='/home/ajay/Downloads'
-
-[org/gnome/portal/filechooser/io.dbeaver.DBeaverCommunity]
-last-folder-path='/run/media/ajay/New Volume'
-
-[org/gnome/portal/filechooser/io.gitlab.adhami3310.Impression]
-last-folder-path='/home/ajay/Downloads'
-
-[org/gnome/portal/filechooser/md.obsidian.Obsidian]
-last-folder-path='/home/ajay/Downloads'
-
-[org/gnome/portal/filechooser/net.codelogistics.webapps]
-last-folder-path='/run/media/ajay/Shared Drive/parul'
-
-[org/gnome/portal/filechooser/org.chromium.Chromium]
-last-folder-path='/home/ajay/.dotfiles'
+[org/gnome/portal/filechooser/dev.zed.Zed]
+last-folder-path='/run/media/ajay/Dev Drive/projects/portfoilo'
 
 [org/gnome/portal/filechooser/org.fedoraproject.MediaWriter]
-last-folder-path='/run/media/ajay/New Volume'
-
-[org/gnome/portal/filechooser/org.gnome.Nautilus]
-last-folder-path='/run/media/ajay/Shared Drive/parul'
+last-folder-path='/home/ajay'
 
 [org/gnome/portal/filechooser/org.gnome.Papers]
 last-folder-path='/home/ajay/Downloads'
@@ -606,719 +326,156 @@ last-folder-path='/home/ajay/Downloads'
 [org/gnome/portal/filechooser/org.gnome.Settings]
 last-folder-path='/home/ajay/Pictures'
 
-[org/gnome/portal/filechooser/org.gnome.Showtime]
-last-folder-path='/home/ajay/Videos/Hidamari'
-
 [org/gnome/portal/filechooser/org.gnome.TextEditor]
-last-folder-path='/home/ajay/Desktop'
-
-[org/gnome/portal/filechooser/org.kde.klevernotes]
-last-folder-path='/home/ajay/Notes'
-
-[org/gnome/portal/filechooser/org.keepassxc.KeePassXC]
-last-folder-path='/run/media/ajay/Shared Drive/Backups'
-
-[org/gnome/rhythmbox]
-position=(26, 23)
-size=(2048, 1115)
-
-[org/gnome/rhythmbox/player]
-volume=1.0
-
-[org/gnome/rhythmbox/plugins]
-active-plugins=['rb', 'power-manager', 'notification', 'mtpdevice', 'mpris', 'iradio', 'ipod', 'generic-player', 'dbus-media-server', 'cd-recorder', 'audioscrobbler', 'audiocd', 'android', 'artsearch']
-seen-plugins=['rb', 'webremote', 'replaygain', 'rbzeitgeist', 'pythonconsole', 'notification', 'mtpdevice', 'ipod', 'grilo', 'fmradio', 'dbus-media-server', 'daap', 'cd-recorder', 'audioscrobbler', 'artsearch', 'im-status', 'listenbrainz', 'lyrics', 'magnatune']
-
-[org/gnome/rhythmbox/plugins/audioscrobbler/Last.fm]
-scrobbling-enabled=true
-
-[org/gnome/rhythmbox/plugins/audioscrobbler/Libre.fm]
-scrobbling-enabled=true
-
-[org/gnome/rhythmbox/plugins/iradio]
-initial-stations-loaded=true
-
-[org/gnome/rhythmbox/rhythmdb]
-locations=['file:///home/ajay/Music']
-
-[org/gnome/settings-daemon/global-shortcuts]
-applications=['com.google.Chrome']
-
-[org/gnome/settings-daemon/global-shortcuts/com.google.Chrome]
-shortcuts=[('695B8B24262EF4884F253D3C5847DC12-toggle-recording', {'description': <'Toggle start stop recording'>})]
+last-folder-path='/home/ajay/.codex'
 
 [org/gnome/settings-daemon/plugins/color]
 night-light-enabled=false
 night-light-schedule-automatic=false
-night-light-schedule-from=19.0
 
 [org/gnome/settings-daemon/plugins/housekeeping]
-donation-reminder-last-shown=int64 1761734598745656
+donation-reminder-last-shown=int64 1795018313569403
 
 [org/gnome/settings-daemon/plugins/media-keys]
-custom-keybindings=['/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/custom0/', '/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/custom1/']
-screensaver=['<Super>l']
+custom-keybindings=['/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/custom0/', '/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/openwhispr/']
 
 [org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/custom0]
-binding='F12'
-command='ulauncher-toggle'
-name='ulauncher-toggle'
+binding='<Control><Alt>space'
+command='handy --toggle-transcription'
+name='Toggle Handy Transcription'
 
-[org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/custom1]
-binding='<Super>p'
-command='gdbus call --session \\\n  --dest org.gnome.Mutter.DisplayConfig \\\n  --object-path /org/gnome/Mutter/DisplayConfig \\\n  --method org.gnome.Mutter.DisplayConfig.ApplyMonitorsConfig \\\n  1 "{}" "{}"\n'
-name='Switch Display Mode'
+[org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/openwhispr]
+binding='F8'
+command='dbus-send --session --type=method_call --dest=com.openwhispr.App /com/openwhispr/App com.openwhispr.App.Toggle'
+name='OpenWhispr Toggle'
 
 [org/gnome/settings-daemon/plugins/power]
 power-button-action='nothing'
+sleep-inactive-ac-timeout=1200
 
 [org/gnome/shell]
-app-picker-layout=[{'b608b34e-7818-4b6b-aee0-f2cadffd2354': <{'position': <0>}>, '4fb04e1d-cc2d-4516-b42a-02e66836427c': <{'position': <1>}>, 'Utilities': <{'position': <2>}>, 'io.bassi.Amberol.desktop': <{'position': <3>}>, 'antigravity.desktop': <{'position': <4>}>, 'org.gnome.Calculator.desktop': <{'position': <5>}>, 'org.gnome.Calendar.desktop': <{'position': <6>}>, 'org.gnome.Snapshot.desktop': <{'position': <7>}>, 'org.gnome.Characters.desktop': <{'position': <8>}>, 'org.gnome.clocks.desktop': <{'position': <9>}>, 'dev.geopjr.Collision.desktop': <{'position': <10>}>, 'org.gnome.Contacts.desktop': <{'position': <11>}>, 'dbeaver-ce.desktop': <{'position': <12>}>, 'com.discordapp.Discord.desktop': <{'position': <13>}>, 'docker-desktop.desktop': <{'position': <14>}>, 'com.mattjakeman.ExtensionManager.desktop': <{'position': <15>}>, 'io.gitlab.adhami3310.Impression.desktop': <{'position': <16>}>, 'org.gnome.Maps.desktop': <{'position': <17>}>, 'io.missioncenter.MissionCenter.desktop': <{'position': <18>}>, 'mongodb-compass.desktop': <{'position': <19>}>, 'onlyoffice-desktopeditors.desktop': <{'position': <20>}>, 'com.getpostman.Postman.desktop': <{'position': <21>}>, 'org.gnome.Settings.desktop': <{'position': <22>}>, 'org.gnome.SystemMonitor.desktop': <{'position': <23>}>, 'org.telegram.desktop.desktop': <{'position': <24>}>, 'ulauncher.desktop': <{'position': <25>}>, 'org.gnome.Showtime.desktop': <{'position': <26>}>}]
-command-history=['echo hi', 'r']
-disable-user-extensions=false
-disabled-extensions=['impatience@gfxmonk.net', 'netspeed@alynx.one', 'nettotalssimplified@avrain27', 'ubuntunetspeed@ochi12.github.com', 'netspeedindicator@subashghimire.info.np', 'azclock@azclock.gitlab.com', 'gtk4-ding@smedius.gitlab.com', 'tilingshell@ferrarodomenico.com', 'dash2dock-lite@icedman.github.com', 'dock-express@fthx', 'clipboard-indicator@tudmotu.com', 'just-perfection-desktop@just-perfection', 'dash-to-panel@jderose9.github.com', 'background-logo@fedorahosted.org', 'places-menu@gnome-shell-extensions.gcampax.github.com', 'status-icons@gnome-shell-extensions.gcampax.github.com', 'apps-menu@gnome-shell-extensions.gcampax.github.com', 'trayIconsReloaded@selfmade.pl', 'add-to-desktop@tommimon.github.com', 'window-list@gnome-shell-extensions.gcampax.github.com', 'auto-move-windows@gnome-shell-extensions.gcampax.github.com']
-enabled-extensions=['caffeine@patapon.info', 'user-theme@gnome-shell-extensions.gcampax.github.com', 'Vitals@CoreCoding.com', 'gsconnect@andyholmes.github.io', 'advanced-alt-tab@G-dH.github.com', 'network-stats@gnome.noroadsleft.xyz', 'tiling-assistant@leleat-on-github', 'forge@jmmaranan.com', 'simplenetspeed@biji.extension', 'netspeedsimplified@prateekmedia.extension', 'vertical-workspaces@G-dH.github.com', 'dock-from-dash@fthx', 'clipboard-history@alexsaveau.dev', 'InternetSpeedMeter@alshakib.dev', 'hanabi-extension@jeffshee.github.io', 'weatheroclock@CleoMenezesJr.github.io', 'logoactivities@github.com.orbitcorrection', 'CoverflowAltTab@palatis.blogspot.com', 'aztaskbar@aztaskbar.gitlab.com', 'blur-my-shell@aunetx', 'hidetopbar@mathieu.bidon.ca', 'appindicatorsupport@rgcjonas.gmail.com', 'ding@rastersoft.com', 'dash-to-dock@micxgx.gmail.com']
-favorite-apps=['org.gnome.Nautilus.desktop', 'org.gnome.TextEditor.desktop', 'io.github.alainm23.planify.desktop', 'userapp-Zen-XU3MA3.desktop', 'google-chrome.desktop', 'org.gnome.Software.desktop', 'org.gnome.Ptyxis.desktop', 'SpringSuite.desktop', 'jetbrains-idea-ce.desktop', 'code.desktop', 'tableplus.desktop', 'org.cvfosammmm.Lemma.desktop']
+app-picker-layout=[{'0065a9af-c77f-4339-8358-22df16f514fb': <{'position': <0>}>, 'System': <{'position': <1>}>, 'Utilities': <{'position': <2>}>, 'antigravity.desktop': <{'position': <3>}>, 'org.gnome.Decibels.desktop': <{'position': <4>}>, 'org.gnome.Calculator.desktop': <{'position': <5>}>, 'org.gnome.Calendar.desktop': <{'position': <6>}>, 'org.gnome.Snapshot.desktop': <{'position': <7>}>, 'chatgpt.desktop': <{'position': <8>}>, 'org.gnome.clocks.desktop': <{'position': <9>}>, 'dev.geopjr.Collision.desktop': <{'position': <10>}>, 'org.gnome.Contacts.desktop': <{'position': <11>}>, 'org.cryptomator.Cryptomator.desktop': <{'position': <12>}>, 'docker-desktop.desktop': <{'position': <13>}>, 'com.mattjakeman.ExtensionManager.desktop': <{'position': <14>}>, 'org.fedoraproject.MediaWriter.desktop': <{'position': <15>}>, 'firewall-config.desktop': <{'position': <16>}>, 'Handy.desktop': <{'position': <17>}>, 'sh.lerd.Desktop.desktop': <{'position': <18>}>, 'org.gnome.Maps.desktop': <{'position': <19>}>, 'io.missioncenter.MissionCenter.desktop': <{'position': <20>}>, 'org.onlyoffice.desktopeditors.desktop': <{'position': <21>}>, 'ranger.desktop': <{'position': <22>}>, 'org.gnome.Settings.desktop': <{'position': <23>}>, '_home_ajay_spring-tools_sts-5.1.1.RELEASE_.desktop': <{'position': <24>}>, 'Stirling PDF.desktop': <{'position': <25>}>, 'org.gnome.tweaks.desktop': <{'position': <26>}>, 'org.gnome.Showtime.desktop': <{'position': <27>}>}]
+disabled-extensions=['places-menu@gnome-shell-extensions.gcampax.github.com', 'background-logo@fedorahosted.org', 'appindicatorsupport@rgcjonas.gmail.com', 'weatheroclock@CleoMenezesJr.github.io', 'forge@jmmaranan.com', 'tilingshell@ferrarodomenico.com']
+enabled-extensions=['blur-my-shell@aunetx', 'caffeine@patapon.info', 'clipboard-history@alexsaveau.dev', 'dash-to-dock@micxgx.gmail.com', 'InternetSpeedMeter@alshakib.dev', 'status-icons@gnome-shell-extensions.gcampax.github.com', 'user-theme@gnome-shell-extensions.gcampax.github.com', 'vertical-workspaces@G-dH.github.com', 'ding@rastersoft.com', 'hidetopbar@mathieu.bidon.ca', 'wack-lockscreen-clock@rinzler69-wastaken.github.com']
+favorite-apps=['org.gnome.Nautilus.desktop', 'org.gnome.TextEditor.desktop', 'org.mozilla.firefox.desktop', 'brave-browser.desktop', 'google-chrome.desktop', 'org.gnome.Software.desktop', 'tableplus.desktop', 'org.gnome.Ptyxis.desktop', 'dev.zed.Zed.desktop', 'com.microsoft.VSCode.desktop']
 last-selected-power-profile='power-saver'
-welcome-dialog-last-shown-version='47.5'
-
-[org/gnome/shell/app-switcher]
-current-workspace-only=false
-
-[org/gnome/shell/extensions/advanced-alt-tab-window-switcher]
-animation-time-factor=0
-app-switcher-popup-fav-apps=false
-app-switcher-popup-include-show-apps-icon=false
-app-switcher-popup-win-counter=true
-switcher-popup-ext-app-favorites=false
-switcher-popup-ext-app-show-apps-icon=false
-switcher-popup-monitor=2
-switcher-popup-preview-selected=1
-switcher-popup-show-if-no-win=false
-switcher-popup-sync-filter=true
-switcher-popup-timeout=0
-switcher-ws-thumbnails=1
-win-switcher-popup-filter=1
-win-switcher-popup-search-apps=false
-win-switcher-popup-titles=1
-
-[org/gnome/shell/extensions/appindicator]
-icon-brightness=0.0
-icon-contrast=0.0
-icon-opacity=240
-icon-saturation=0.0
-icon-size=0
-
-[org/gnome/shell/extensions/auto-move-windows]
-application-list=['userapp-Zen-XU3MA3.desktop:1']
-
-[org/gnome/shell/extensions/azclock]
-create-initial-widget=false
-prefs-visible-page=''
-update-notifier-project-version=17
-widgets=[{'73c41b46-20c1-4741-a47e-f46d73d571b4': <{'enabled': <true>}>}, {'bfa7086f-7593-4c6c-b0f2-ef08e714957e': <{'enabled': <true>}>}]
-
-[org/gnome/shell/extensions/azclock/widget-data/73c41b46-20c1-4741-a47e-f46d73d571b4]
-convert-old-location-done=true
-elements=[{'a4f56054-57ba-48b6-9688-57cc830bb252': <{'enabled': <true>}>}]
-location-data='{"monitorIndex":0,"relativeX":0.8330078125,"relativeY":0.05555555555555555}'
-lock-widget=true
-name='Digital Clock Widget'
-show-background=true
-
-[org/gnome/shell/extensions/azclock/widget-data/73c41b46-20c1-4741-a47e-f46d73d571b4/element-data/a4f56054-57ba-48b6-9688-57cc830bb252]
-date-format='%H∶%M'
-foreground-color='rgb(209,103,19)'
-name='Time Label'
-shadow=(false, 'black', 2, 2, 0, 4)
-
-[org/gnome/shell/extensions/azclock/widget-data/bfa7086f-7593-4c6c-b0f2-ef08e714957e]
-always-on-top=false
-convert-old-location-done=true
-elements=[{'d3d8d43f-67d1-4b02-9fbd-0a706c57b736': <{'enabled': <true>}>}]
-location-data='{"monitorIndex":0,"relativeX":0.85693359375,"relativeY":0.20225694444444445}'
-lock-widget=true
-name='Custom Widget'
-show-background=true
-
-[org/gnome/shell/extensions/azclock/widget-data/bfa7086f-7593-4c6c-b0f2-ef08e714957e/element-data/d3d8d43f-67d1-4b02-9fbd-0a706c57b736]
-date-format='%b %d'
-font-size=32
-name='Date Label'
-
-[org/gnome/shell/extensions/aztaskbar]
-update-notifier-project-version=34
+welcome-dialog-last-shown-version='50.0'
 
 [org/gnome/shell/extensions/blur-my-shell]
-pipelines={'pipeline_default': {'name': <'Default'>, 'effects': <[<{'type': <'native_static_gaussian_blur'>, 'id': <'effect_02610084268242'>, 'params': <{'unscaled_radius': <30>, 'brightness': <0.59999999999999998>}>}>, <{'type': <'monte_carlo_blur'>, 'id': <'effect_26572967012008'>, 'params': <@a{sv} {}>}>]>}, 'pipeline_default_rounded': {'name': <'Default rounded'>, 'effects': <[<{'type': <'native_static_gaussian_blur'>, 'id': <'effect_000000000001'>, 'params': <{'radius': <30>, 'brightness': <0.59999999999999998>}>}>, <{'type': <'corner'>, 'id': <'effect_000000000002'>, 'params': <{'radius': <24>}>}>]>}}
-settings-version=2
+pipelines={'pipeline_default': {'name': <'Default'>, 'effects': <[<{'type': <'dual_kawase_blur'>, 'id': <'effect_000000000000'>, 'params': <{'unscaled_radius': <30>, 'brightness': <0.59999999999999998>}>}>]>}, 'pipeline_migrated_dynamic_blur': {'name': <'Migrated dynamic blur'>, 'effects': <[<{'type': <'dual_kawase_blur'>, 'id': <'effect_migrated_dynamic_blur'>, 'params': <{'unscaled_radius': <60>, 'brightness': <0.59999999999999998>}>}>]>}, 'pipeline_liquid_glass': {'name': <'Liquid Glass'>, 'effects': <[<{'type': <'luminosity'>, 'id': <'effect_liquid_glass_luminosity'>, 'params': <{'saturation_multiplicator': <1.1000000000000001>}>}>, <{'type': <'refraction'>, 'id': <'effect_liquid_glass_refraction'>, 'params': <{'tint': <0>}>}>, <{'type': <'noise'>, 'id': <'effect_liquid_glass_noise'>, 'params': <{'noise': <0.10000000000000001>}>}>]>}, 'pipeline_vapor_glass': {'name': <'Vapor Glass'>, 'effects': <[<{'type': <'luminosity'>, 'id': <'effect_vapor_glass_luminosity'>, 'params': <{'saturation_multiplicator': <1.1000000000000001>}>}>, <{'type': <'wave'>, 'id': <'effect_vapor_glass_wave'>, 'params': <@a{sv} {}>}>, <{'type': <'refraction'>, 'id': <'effect_vapor_glass_refraction'>, 'params': <{'tint': <0>}>}>, <{'type': <'noise'>, 'id': <'effect_vapor_glass_noise'>, 'params': <{'noise': <0.10000000000000001>}>}>]>}, 'pipeline_classic_light_background': {'name': <'Classic Light Background'>, 'effects': <[<{'type': <'dual_kawase_blur'>, 'id': <'effect_classic_light_blur'>, 'params': <{'unscaled_radius': <30>, 'brightness': <0.59999999999999998>}>}>, <{'type': <'color'>, 'id': <'effect_classic_light_color'>, 'params': <{'color': <(1.0, 1.0, 1.0, 0.25)>, 'blend_mode': <17>}>}>]>}, 'pipeline_classic_dark_background': {'name': <'Classic Dark Background'>, 'effects': <[<{'type': <'dual_kawase_blur'>, 'id': <'effect_classic_dark_blur'>, 'params': <{'unscaled_radius': <30>, 'brightness': <0.59999999999999998>}>}>, <{'type': <'color'>, 'id': <'effect_classic_dark_color'>, 'params': <{'color': <(0.40000000000000002, 0.40000000000000002, 0.40000000000000002, 0.34999999999999998)>, 'blend_mode': <17>}>}>]>}, 'pipeline_default_light': {'name': <'Default (Light mode)'>, 'effects': <[<{'type': <'dual_kawase_blur'>, 'id': <'effect_default_light_blur'>, 'params': <{'unscaled_radius': <30>, 'brightness': <1>}>}>, <{'type': <'color'>, 'id': <'effect_default_light_color'>, 'params': <{'color': <(1.0, 1.0, 1.0, 0.5)>, 'blend_mode': <0>}>}>]>}, 'pipeline_backdrop': {'name': <'Backdrop'>, 'effects': <[<{'type': <'dual_kawase_blur'>, 'id': <'effect_backdrop_blur'>, 'params': <{'unscaled_radius': <30>, 'brightness': <1>}>}>]>}, 'pipeline_dock': {'name': <'Dock'>, 'effects': <[<{'type': <'dual_kawase_blur'>, 'id': <'effect_dock_blur'>, 'params': <{'unscaled_radius': <30>, 'brightness': <0.59999999999999998>}>}>, <{'type': <'color'>, 'id': <'effect_dock_color'>, 'params': <{'color': <(0.12, 0.12, 0.13, 0.5)>}>}>]>}, 'pipeline_dock_light': {'name': <'Dock (Light mode)'>, 'effects': <[<{'type': <'dual_kawase_blur'>, 'id': <'effect_dock_light_blur'>, 'params': <{'unscaled_radius': <30>, 'brightness': <1>}>}>, <{'type': <'color'>, 'id': <'effect_dock_light_color'>, 'params': <{'color': <(1.0, 1.0, 1.0, 0.65000000000000002)>}>}>]>}}
+rounded-blur-found=false
+settings-version=15
 
 [org/gnome/shell/extensions/blur-my-shell/appfolder]
-brightness=0.16
-sigma=100
-style-dialogs=1
+override-background=true
+pipeline='pipeline_migrated_dynamic_blur'
+pipeline-auto-mode=false
+style-dialogs=0
 
 [org/gnome/shell/extensions/blur-my-shell/applications]
-blur=false
-whitelist=@as []
+pipeline='pipeline_default'
+pipeline-auto-mode=false
 
 [org/gnome/shell/extensions/blur-my-shell/coverflow-alt-tab]
 pipeline='pipeline_default'
+pipeline-auto-mode=false
 
 [org/gnome/shell/extensions/blur-my-shell/dash-to-dock]
 blur=true
-brightness=0.59999999999999998
-pipeline='pipeline_default_rounded'
-sigma=47
+pipeline='pipeline_default'
+pipeline-auto-mode=false
 static-blur=true
-style-dash-to-dock=1
-
-[org/gnome/shell/extensions/blur-my-shell/dash-to-panel]
-blur-original-panel=true
-
-[org/gnome/shell/extensions/blur-my-shell/hidetopbar]
-compatibility=true
+style-dash-to-dock=2
 
 [org/gnome/shell/extensions/blur-my-shell/lockscreen]
 pipeline='pipeline_default'
+pipeline-auto-mode=false
 
 [org/gnome/shell/extensions/blur-my-shell/overview]
-pipeline='pipeline_default_rounded'
+override-overview-component-style=true
+pipeline='pipeline_default'
+pipeline-auto-mode=false
 style-components=3
 
 [org/gnome/shell/extensions/blur-my-shell/panel]
-brightness=0.69999999999999996
-force-light-text=false
-override-background=true
-override-background-dynamically=true
-pipeline='pipeline_default_rounded'
-sigma=100
-static-blur=false
-style-panel=0
-unblur-in-overview=true
+contrast-panel=false
+corner-radius=0
+pipeline='pipeline_default'
+pipeline-auto-mode=false
+
+[org/gnome/shell/extensions/blur-my-shell/popup]
+screenshot-corner-radius=36
+style-popup=2
 
 [org/gnome/shell/extensions/blur-my-shell/screenshot]
 pipeline='pipeline_default'
+pipeline-auto-mode=false
 
 [org/gnome/shell/extensions/blur-my-shell/window-list]
-brightness=0.59999999999999998
-sigma=30
+pipeline='pipeline_migrated_dynamic_blur'
+pipeline-auto-mode=false
 
 [org/gnome/shell/extensions/caffeine]
 cli-toggle=false
-indicator-position-max=3
-user-enabled=false
+indicator-position-max=1
+user-enabled=true
 
 [org/gnome/shell/extensions/clipboard-history]
-cache-size=20
 disable-down-arrow=true
 display-mode=0
-enable-keybindings=false
-history-size=30
-notify-on-copy=false
+history-size=200
 strip-text=true
 topbar-preview-size=1
 window-width-percentage=18
 
-[org/gnome/shell/extensions/clipboard-indicator]
-cache-only-favorites=true
-move-item-first=true
-pinned-on-bottom=false
-strip-text=true
-
-[org/gnome/shell/extensions/coverflowalttab]
-current-workspace-only='all'
-switcher-background-color=(0.20784313725490197, 0.51764705882352946, 0.89411764705882357)
-switcher-looping-method='Flip Stack'
-switcher-style='Coverflow'
-
 [org/gnome/shell/extensions/dash-to-dock]
-always-center-icons=true
-apply-custom-theme=true
-autohide=true
-autohide-in-fullscreen=false
-background-color='rgb(241,226,217)'
-background-opacity=0.90000000000000002
-click-action='previews'
-custom-background-color=false
-custom-theme-customize-running-dots=false
-custom-theme-shrink=true
-customize-alphas=true
-dance-urgent-applications=true
+background-opacity=0.80000000000000004
+custom-theme-shrink=false
 dash-max-icon-size=48
-disable-overview-on-startup=true
-dock-fixed=false
 dock-position='BOTTOM'
-extend-height=false
 height-fraction=0.90000000000000002
-hide-tooltip=false
-icon-size-fixed=true
-intellihide=true
-intellihide-mode='MAXIMIZED_WINDOWS'
-isolate-locations=true
-isolate-monitors=false
-isolate-workspaces=false
-max-alpha=0.80000000000000004
-middle-click-action='quit'
-multi-monitor=true
+intellihide-mode='ALL_WINDOWS'
 preferred-monitor=-2
 preferred-monitor-by-connector='eDP-1'
-preview-size-scale=0.63
-require-pressure-to-show=false
-running-indicator-dominant-color=false
-running-indicator-style='DEFAULT'
-scroll-action='cycle-windows'
-scroll-to-focused-application=true
-shift-click-action='launch'
-shift-middle-click-action='quit'
-show-apps-always-in-the-edge=false
-show-apps-at-top=true
+show-apps-always-in-the-edge=true
+show-apps-at-top=false
 show-dock-urgent-notify=false
-show-favorites=true
-show-icons-emblems=true
 show-mounts=false
-show-mounts-only-mounted=false
-show-running=true
-show-show-apps-button=true
-show-trash=true
-show-windows-preview=true
-transparency-mode='FIXED'
-unity-backlit-items=false
-workspace-agnostic-urgent-windows=true
-
-[org/gnome/shell/extensions/dash-to-panel]
-animate-app-switch=true
-animate-appicon-hover=true
-animate-appicon-hover-animation-duration={'SIMPLE': uint32 84, 'RIPPLE': 130, 'PLANK': 100}
-animate-appicon-hover-animation-extent={'RIPPLE': 4, 'PLANK': 4, 'SIMPLE': 1}
-animate-window-launch=true
-appicon-margin=0
-appicon-padding=6
-appicon-style='NORMAL'
-context-menu-entries='[{"title":"Terminal","cmd":"TERMINALSETTINGS"},{"title":"System monitor","cmd":"gnome-system-monitor"},{"title":"Files","cmd":"nautilus"},{"title":"Extensions","cmd":"gnome-extensions-app"}]'
-dot-position='BOTTOM'
-dot-style-focused='DASHES'
-dot-style-unfocused='DOTS'
-extension-version=70
-focus-highlight=true
-focus-highlight-dominant=false
-global-border-radius=0
-group-apps=true
-hot-keys=true
-hotkeys-overlay-combo='NEVER'
-intellihide=true
-intellihide-behaviour='MAXIMIZED_WINDOWS'
-intellihide-hide-from-windows=true
-intellihide-key-toggle=@as []
-intellihide-key-toggle-text=''
-intellihide-revealed-hover=false
-intellihide-revealed-hover-limit-size=false
-intellihide-show-in-fullscreen=false
-intellihide-use-pointer=false
-intellihide-use-pointer-limit-size=false
-intellihide-use-pressure=false
-isolate-monitors=false
-isolate-workspaces=false
-leave-timeout=50
-leftbox-size=0
-middle-click-action='TOGGLE-SPREAD'
-panel-anchors='{"AUO-0x00000000":"MIDDLE","LEN-VR002FMA":"MIDDLE"}'
-panel-element-positions='{"AUO-0x00000000":[{"element":"activitiesButton","visible":true,"position":"stackedTL"},{"element":"leftBox","visible":false,"position":"stackedTL"},{"element":"rightBox","visible":true,"position":"stackedTL"},{"element":"showAppsButton","visible":true,"position":"centerMonitor"},{"element":"taskbar","visible":true,"position":"centerMonitor"},{"element":"centerBox","visible":false,"position":"stackedBR"},{"element":"dateMenu","visible":true,"position":"stackedBR"},{"element":"systemMenu","visible":true,"position":"stackedBR"},{"element":"desktopButton","visible":true,"position":"stackedBR"}]}'
-panel-element-positions-monitors-sync=true
-panel-lengths='{"AUO-0x00000000":100}'
-panel-positions='{"AUO-0x00000000":"BOTTOM"}'
-panel-side-margins=0
-panel-side-padding=0
-panel-sizes='{"AUO-0x00000000":52}'
-panel-top-bottom-margins=0
-panel-top-bottom-padding=0
-prefs-opened=false
-primary-monitor='AUO-0x00000000'
-progress-show-count=true
-scroll-icon-delay=250
-scroll-panel-delay=250
-shift-click-action='LAUNCH'
-shift-middle-click-action='QUIT'
-shortcut-overlay-on-secondary=false
-shortcut-previews=false
-show-apps-icon-file='/home/ajay/Pictures/Fedora_logo.svg.png'
-show-apps-icon-side-padding=8
-show-apps-override-escape=true
-show-favorites=true
-show-favorites-all-monitors=true
-show-running-apps=true
-show-window-previews-timeout=50
-status-icon-padding=0
-stockgs-force-hotcorner=false
-stockgs-keep-dash=false
-stockgs-keep-top-panel=false
-stockgs-panelbtn-click-only=false
-taskbar-locked=true
-trans-dynamic-anim-time=200
-trans-dynamic-behavior='FOCUSED_WINDOWS'
-trans-panel-opacity=0.80000000000000004
-trans-use-custom-bg=false
-trans-use-custom-gradient=false
-trans-use-custom-opacity=true
-trans-use-dynamic-opacity=true
-tray-padding=2
-tray-size=16
-window-preview-animation-time=100
-window-preview-aspect-ratio-x=16
-window-preview-aspect-ratio-y=9
-window-preview-size=300
-window-preview-title-position='TOP'
-
-[org/gnome/shell/extensions/dash2dock-lite]
-animate-icons-unmute=true
-animation-bounce=0.0
-animation-fps=0
-animation-magnify=0.01
-animation-rise=0.0
-animation-spread=0.54000000000000004
-apps-icon=true
-apps-icon-front=false
-autohide-dash=true
-autohide-dodge=true
-autohide-speed=0.20999999999999999
-blur-resolution=0
-border-radius=1.2210526315789474
-calendar-icon=true
-clock-icon=true
-clock-style=3
-customize-label=true
-customize-topbar=true
-debug-visual=false
-dock-padding=0.0
-downloads-icon=false
-edge-distance=0.36046511627906974
-favorites-only=false
-icon-effect=0
-icon-resolution=1
-icon-size=0.0
-icon-spacing=0.33905579399141633
-items-pullout-angle=0.0
-max-recent-items=0
-mounted-icon=false
-msg-to-ext=''
-multi-monitor-preference=1
-open-app-animation=true
-panel-mode=false
-preferred-monitor=0
-pressure-sense=true
-pressure-sense-sensitivity=0.029999999999999999
-running-indicator-size=0
-running-indicator-style=1
-scroll-sensitivity=0.029999999999999999
-separator-thickness=0
-shrink-icons=true
-topbar-blur-background=true
-topbar-border-thickness=0
-trash-icon=true
+show-mounts-only-mounted=true
 
 [org/gnome/shell/extensions/ding]
 check-x11wayland=true
 show-home=false
 show-trash=false
 show-volumes=false
-start-corner='top-left'
-use-nemo=false
-
-[org/gnome/shell/extensions/forge]
-css-last-update=uint32 37
-css-updated='1755714000112'
-focus-border-toggle=true
-move-pointer-focus-enabled=false
-preview-hint-enabled=true
-split-border-toggle=true
-stacked-tiling-mode-enabled=false
-tiling-mode-enabled=true
-window-gap-hidden-on-single=true
-window-gap-size=uint32 2
-window-gap-size-increment=uint32 1
-
-[org/gnome/shell/extensions/forge/keybindings]
-con-split-horizontal=['<Super>z']
-con-split-layout-toggle=['<Super>g']
-con-split-vertical=['<Super>v']
-con-stacked-layout-toggle=['<Shift><Super>s']
-con-tabbed-layout-toggle=['<Shift><Super>t']
-con-tabbed-showtab-decoration-toggle=['<Control><Alt>y']
-focus-border-toggle=['<Super>x']
-prefs-tiling-toggle=['<Super>w']
-window-focus-down=['<Super>j']
-window-focus-left=['<Super>h']
-window-focus-right=['<Super>l']
-window-focus-up=['<Super>k']
-window-gap-size-decrease=['<Control><Super>minus']
-window-gap-size-increase=['<Control><Super>plus']
-window-move-down=['<Shift><Super>j']
-window-move-left=['<Shift><Super>h']
-window-move-right=['<Shift><Super>l']
-window-move-up=['<Shift><Super>k']
-window-resize-bottom-decrease=['<Shift><Control><Super>i']
-window-resize-bottom-increase=['<Control><Super>u']
-window-resize-left-decrease=['<Shift><Control><Super>o']
-window-resize-left-increase=['<Control><Super>y']
-window-resize-right-decrease=['<Shift><Control><Super>y']
-window-resize-right-increase=['<Control><Super>o']
-window-resize-top-decrease=['<Shift><Control><Super>u']
-window-resize-top-increase=['<Control><Super>i']
-window-snap-center=['<Control><Alt>c']
-window-snap-one-third-left=['<Control><Alt>d']
-window-snap-one-third-right=['<Control><Alt>g']
-window-snap-two-third-left=['<Control><Alt>e']
-window-snap-two-third-right=['<Control><Alt>t']
-window-swap-down=['<Control><Super>j']
-window-swap-last-active=['<Super>Return']
-window-swap-left=['<Control><Super>h']
-window-swap-right=['<Control><Super>l']
-window-swap-up=['<Control><Super>k']
-window-toggle-always-float=['<Shift><Super>c']
-window-toggle-float=['<Super>c']
-workspace-active-tile-toggle=['<Shift><Super>w']
-
-[org/gnome/shell/extensions/gsconnect]
-devices=['abd655217dd04d4288feb202bb240b80']
-enabled=false
-keep-alive-when-locked=true
-missing-openssl=false
-name='fedora'
-show-indicators=false
-
-[org/gnome/shell/extensions/gsconnect/device/abd655217dd04d4288feb202bb240b80]
-certificate-pem='-----BEGIN CERTIFICATE-----\nMIIBizCCATGgAwIBAgIBATAKBggqhkjOPQQDBDBPMSkwJwYDVQQDDCBhYmQ2NTUy\nMTdkZDA0ZDQyODhmZWIyMDJiYjI0MGI4MDEUMBIGA1UECwwLS0RFIENvbm5lY3Qx\nDDAKBgNVBAoMA0tERTAeFw0yNDEwMTQxODMwMDBaFw0zNTEwMTQxODMwMDBaME8x\nKTAnBgNVBAMMIGFiZDY1NTIxN2RkMDRkNDI4OGZlYjIwMmJiMjQwYjgwMRQwEgYD\nVQQLDAtLREUgQ29ubmVjdDEMMAoGA1UECgwDS0RFMFkwEwYHKoZIzj0CAQYIKoZI\nzj0DAQcDQgAE9glgKcSWlTUk39Gy0+PgWhuZECXubm5cPKSPBmKk99aBq8Yb5h5I\n61lcnSNwl2jVS3FIEmRmXoK1+Fq2jL6R/DAKBggqhkjOPQQDBANIADBFAiEAylLN\nueivXL12Jw0JB9DisdzuTmEX/cPKNMP0CHhvKYkCIBK/xm6JrIpmfdOA8YjYTNRE\nlw8GxbpxEJNDFLrUZMrx\n-----END CERTIFICATE-----\n'
-incoming-capabilities=['kdeconnect.battery', 'kdeconnect.clipboard', 'kdeconnect.clipboard.connect', 'kdeconnect.contacts.request_all_uids_timestamps', 'kdeconnect.contacts.request_vcards_by_uid', 'kdeconnect.findmyphone.request', 'kdeconnect.mousepad.keyboardstate', 'kdeconnect.mousepad.request', 'kdeconnect.mpris', 'kdeconnect.mpris.request', 'kdeconnect.notification', 'kdeconnect.notification.action', 'kdeconnect.notification.reply', 'kdeconnect.notification.request', 'kdeconnect.ping', 'kdeconnect.runcommand', 'kdeconnect.sftp.request', 'kdeconnect.share.request', 'kdeconnect.share.request.update', 'kdeconnect.sms.request', 'kdeconnect.sms.request_attachment', 'kdeconnect.sms.request_conversation', 'kdeconnect.sms.request_conversations', 'kdeconnect.systemvolume', 'kdeconnect.telephony.request', 'kdeconnect.telephony.request_mute']
-keybindings=@a{ss} {}
-last-connection='lan://192.168.1.39:1716'
-name='POCO X7'
-outgoing-capabilities=['kdeconnect.battery', 'kdeconnect.clipboard', 'kdeconnect.clipboard.connect', 'kdeconnect.connectivity_report', 'kdeconnect.contacts.response_uids_timestamps', 'kdeconnect.contacts.response_vcards', 'kdeconnect.findmyphone.request', 'kdeconnect.mousepad.echo', 'kdeconnect.mousepad.keyboardstate', 'kdeconnect.mousepad.request', 'kdeconnect.mpris', 'kdeconnect.mpris.request', 'kdeconnect.notification', 'kdeconnect.notification.request', 'kdeconnect.ping', 'kdeconnect.presenter', 'kdeconnect.runcommand.request', 'kdeconnect.sftp', 'kdeconnect.share.request', 'kdeconnect.sms.attachment_file', 'kdeconnect.sms.messages', 'kdeconnect.systemvolume.request', 'kdeconnect.telephony']
-paired=true
-supported-plugins=['battery', 'clipboard', 'connectivity_report', 'contacts', 'findmyphone', 'mousepad', 'mpris', 'notification', 'ping', 'presenter', 'runcommand', 'sftp', 'share', 'sms', 'systemvolume', 'telephony']
-type='phone'
-
-[org/gnome/shell/extensions/gsconnect/device/abd655217dd04d4288feb202bb240b80/plugin/battery]
-custom-battery-notification=true
-custom-battery-notification-value=uint32 80
-full-battery-notification=true
-
-[org/gnome/shell/extensions/gsconnect/device/abd655217dd04d4288feb202bb240b80/plugin/clipboard]
-receive-content=true
-send-content=true
-
-[org/gnome/shell/extensions/gsconnect/device/abd655217dd04d4288feb202bb240b80/plugin/notification]
-applications='{"Printers":{"iconName":"org.gnome.Settings-printers-symbolic","enabled":true},"Events and Tasks Reminders":{"iconName":"org.gnome.Evolution-alarm-notify","enabled":true},"Telegram":{"iconName":"org.telegram.desktop","enabled":true},"Pika Backup":{"iconName":"org.gnome.World.PikaBackup","enabled":true},"Zenity":{"iconName":"application-x-executable","enabled":true},"Disks":{"iconName":"org.gnome.DiskUtility","enabled":true},"Software":{"iconName":"org.gnome.Software","enabled":true},"Date & Time":{"iconName":"org.gnome.Settings-time-symbolic","enabled":true},"Disk Usage Analyzer":{"iconName":"org.gnome.baobab","enabled":true},"Power":{"iconName":"org.gnome.Settings-power-symbolic","enabled":true},"Planify":{"iconName":"io.github.alainm23.planify","enabled":true},"Color Management":{"iconName":"org.gnome.Settings-color-symbolic","enabled":true},"Files":{"iconName":"org.gnome.Nautilus","enabled":true},"Clocks":{"iconName":"org.gnome.clocks","enabled":true},"Problem Reporting":{"iconName":"abrt","enabled":true},"Pika Backup Monitor":{"iconName":"org.gnome.World.PikaBackup","enabled":true},"Zen":{"iconName":"","enabled":true},"Arattai":{"iconName":"","enabled":true},"Ghostty":{"iconName":"com.mitchellh.ghostty","enabled":true},"Tweaks":{"iconName":"gnome-tweaks","enabled":true}}'
-
-[org/gnome/shell/extensions/gsconnect/device/abd655217dd04d4288feb202bb240b80/plugin/share]
-receive-directory='/home/ajay/POCO X7'
-
-[org/gnome/shell/extensions/gsconnect/device/abd655217dd04d4288feb202bb240b80/plugin/telephony]
-ringing-pause=true
-
-[org/gnome/shell/extensions/gsconnect/messaging]
-window-maximized=false
-window-size=(2048, 1103)
-
-[org/gnome/shell/extensions/gsconnect/preferences]
-window-maximized=true
-window-size=(2048, 1103)
-
-[org/gnome/shell/extensions/gtk4-ding]
-dark-text-in-labels=false
-icon-size='standard'
-keep-stacked=true
-show-home=true
-show-volumes=true
-sort-special-folders=true
-
-[org/gnome/shell/extensions/hidetopbar]
-enable-active-window=false
-enable-intellihide=true
-hot-corner=false
-keep-round-corners=false
-mouse-sensitive=false
-show-in-overview=true
-
-[org/gnome/shell/extensions/just-perfection]
-accent-color-icon=false
-accessibility-menu=true
-activities-button=true
-alt-tab-window-preview-size=0
-animation=1
-background-menu=true
-calendar=true
-clock-menu=true
-clock-menu-position=1
-clock-menu-position-offset=7
-controls-manager-spacing-size=0
-dash=true
-dash-icon-size=0
-dash-separator=true
-double-super-to-appgrid=true
-events-button=false
-invert-calendar-column-items=false
-keyboard-layout=true
-looking-glass-height=0
-looking-glass-width=0
-max-displayed-search-results=0
-osd=true
-osd-position=0
-overlay-key=true
-panel=true
-panel-icon-size=0
-panel-in-overview=true
-panel-indicator-padding-size=0
-panel-notification-icon=true
-panel-size=0
-power-icon=true
-quick-settings=true
-quick-settings-airplane-mode=true
-quick-settings-dark-mode=true
-quick-settings-night-light=true
-ripple-box=true
-screen-sharing-indicator=true
-search=true
-show-apps-button=true
-startup-status=0
-support-notifier-showed-version=34
-support-notifier-type=0
-theme=true
-weather=false
-window-demands-attention-focus=false
-window-maximized-on-create=false
-window-picker-icon=true
-window-preview-caption=true
-window-preview-close-button=true
-workspace=true
-workspace-background-corner-size=0
-workspace-popup=true
-workspace-switcher-should-show=true
-workspaces-in-app-grid=true
-world-clock=false
-
-[org/gnome/shell/extensions/net/gfxmonk/impatience]
-speed-factor=0.61654135338345861
-
-[org/gnome/shell/extensions/netspeedsimplified]
-chooseiconset=2
-fontmode=1
-hideindicator=true
-iconstoright=false
-isvertical=false
-limitunit=0
-lockmouseactions=false
-minwidth=3.0
-mode=0
-refreshtime=1.0
-restartextension=false
-reverseindicators=false
-shortenunits=false
-textalign=0
-togglebool=false
-wpos=2
-wposext=1
-
-[org/gnome/shell/extensions/nettotalssimplified]
-displaymode=1
-mode=1
-systemcolr=false
-
-[org/gnome/shell/extensions/network-stats]
-devices-info='{"wlp0s20f3":{"totalUpload":0,"totalDownload":0,"resetedAt":"Thu Sep 18 2025 07:34:26 GMT+0530 (India Standard Time)"},"virbr0":{"totalUpload":0,"totalDownload":0,"resetedAt":"Wed Jul 30 2025 12:52:25 GMT+0530 (India Standard Time)"},"tap0":{"totalUpload":115513172,"totalDownload":2127981,"resetedAt":"Sun Jul 27 2025 19:08:32 GMT+0530 (India Standard Time)"},"wlp0s20f0u1":{"totalUpload":0,"totalDownload":0,"resetedAt":"Thu Jul 31 2025 14:29:30 GMT+0530 (India Standard Time)"},"docker0":{"totalUpload":0,"totalDownload":0,"resetedAt":"Sat Sep 13 2025 18:51:52 GMT+0530 (India Standard Time)"}}'
-display-mode='download_speed'
-refresh-interval=1000
-show-icon=false
-
-[org/gnome/shell/extensions/tiling-assistant]
-activate-layout0=@as []
-activate-layout1=@as []
-activate-layout2=@as []
-activate-layout3=@as []
-auto-tile=@as []
-center-window=@as []
-debugging-free-rects=@as []
-debugging-show-tiled-rects=@as []
-default-move-mode=0
-dynamic-keybinding-behavior=2
-focus-hint=0
-focus-hint-color='rgb(53,132,228)'
-import-layout-examples=false
-last-version-installed=52
-maximize-with-gap=true
-restore-window=['<Super>Down']
-search-popup-layout=@as []
-single-screen-gap=1
-tile-bottom-half=['<Super>KP_2']
-tile-bottom-half-ignore-ta=@as []
-tile-bottomleft-quarter=['<Super>KP_1']
-tile-bottomleft-quarter-ignore-ta=@as []
-tile-bottomright-quarter=['<Super>KP_3']
-tile-bottomright-quarter-ignore-ta=@as []
-tile-edit-mode=@as []
-tile-left-half=['<Super>Left', '<Super>KP_4']
-tile-left-half-ignore-ta=@as []
-tile-maximize=['<Super>Up', '<Super>KP_5']
-tile-maximize-horizontally=@as []
-tile-maximize-vertically=@as []
-tile-right-half=['<Super>Right', '<Super>KP_6']
-tile-right-half-ignore-ta=@as []
-tile-top-half=['<Super>KP_8']
-tile-top-half-ignore-ta=@as []
-tile-topleft-quarter=['<Super>KP_7']
-tile-topleft-quarter-ignore-ta=@as []
-tile-topright-quarter=['<Super>KP_9']
-tile-topright-quarter-ignore-ta=@as []
-tiling-popup-all-workspace=false
-toggle-always-on-top=@as []
-toggle-tiling-popup=@as []
-window-gap=1
 
 [org/gnome/shell/extensions/tilingshell]
-enable-autotiling=true
-enable-smart-window-border-radius=true
-enable-tiling-system-windows-suggestions=true
-enable-window-border=false
-inner-gaps=uint32 1
-last-version-name-installed='16.4'
-layouts-json='[{"id":"Layout 1","tiles":[{"x":0,"y":0,"width":0.22,"height":0.5,"groups":[1,2]},{"x":0,"y":0.5,"width":0.22,"height":0.5,"groups":[1,2]},{"x":0.22,"y":0,"width":0.56,"height":1,"groups":[2,3]},{"x":0.78,"y":0,"width":0.22,"height":0.5,"groups":[3,4]},{"x":0.78,"y":0.5,"width":0.22,"height":0.5,"groups":[3,4]}]},{"id":"Layout 2","tiles":[{"x":0,"y":0,"width":0.22,"height":1,"groups":[1]},{"x":0.22,"y":0,"width":0.56,"height":1,"groups":[1,2]},{"x":0.78,"y":0,"width":0.22,"height":1,"groups":[2]}]},{"id":"Layout 3","tiles":[{"x":0,"y":0,"width":0.37207943925233644,"height":1,"groups":[1]},{"x":0.37207943925233644,"y":0,"width":0.6279205607476637,"height":1,"groups":[1]}]},{"id":"Layout 4","tiles":[{"x":0,"y":0,"width":0.6022196261682243,"height":1,"groups":[1]},{"x":0.6022196261682243,"y":0,"width":0.3977803738317757,"height":1,"groups":[1]}]},{"id":"5033547","tiles":[{"x":0,"y":0,"width":0.5,"height":1,"groups":[1]},{"x":0.5,"y":0,"width":0.5000000000000016,"height":1,"groups":[1]}]},{"id":"5103643","tiles":[{"x":0,"y":0,"width":0.5,"height":1,"groups":[1]},{"x":0.5,"y":0,"width":0.5000000000000016,"height":0.5,"groups":[2,1]},{"x":0.5,"y":0.5,"width":0.5000000000000016,"height":0.5,"groups":[2,1]}]}]'
-outer-gaps=uint32 2
+last-version-name-installed='17.3'
+layouts-json='[{"id":"Layout 1","tiles":[{"x":0,"y":0,"width":0.22,"height":0.5,"groups":[1,2]},{"x":0,"y":0.5,"width":0.22,"height":0.5,"groups":[1,2]},{"x":0.22,"y":0,"width":0.56,"height":1,"groups":[2,3]},{"x":0.78,"y":0,"width":0.22,"height":0.5,"groups":[3,4]},{"x":0.78,"y":0.5,"width":0.22,"height":0.5,"groups":[3,4]}]},{"id":"Layout 2","tiles":[{"x":0,"y":0,"width":0.22,"height":1,"groups":[1]},{"x":0.22,"y":0,"width":0.56,"height":1,"groups":[1,2]},{"x":0.78,"y":0,"width":0.22,"height":1,"groups":[2]}]},{"id":"Layout 3","tiles":[{"x":0,"y":0,"width":0.33,"height":1,"groups":[1]},{"x":0.33,"y":0,"width":0.67,"height":1,"groups":[1]}]},{"id":"Layout 4","tiles":[{"x":0,"y":0,"width":0.67,"height":1,"groups":[1]},{"x":0.67,"y":0,"width":0.33,"height":1,"groups":[1]}]}]'
 overridden-settings='{}'
-selected-layouts=[['5033547'], ['5033547']]
-tiling-system-activation-key=['0']
-top-edge-maximize=false
-window-border-width=uint32 1
-
-[org/gnome/shell/extensions/trayIconsReloaded]
-applications='[]'
-icon-margin-horizontal=0
-icon-padding-horizontal=5
-icon-size=16
-icons-limit=7
-invoke-to-workspace=true
-position-weight=14
-tray-margin-left=0
-tray-position='left'
-wine-behavior=false
+selected-layouts=[['Layout 1'], ['Layout 1']]
+window-use-custom-border-color=false
 
 [org/gnome/shell/extensions/user-theme]
 name='MacTahoe-Dark-solid'
 
 [org/gnome/shell/extensions/vertical-workspaces]
 aaa-loading-profile=true
+activate-settings-window=2
 always-activate-selected-window=false
-animation-speed-factor=49
+animation-speed-factor=100
 app-display-module=true
 app-favorites-module=true
 app-folder-close-button=true
 app-folder-order=1
 app-folder-remove-button=1
 app-grid-active-preview=true
-app-grid-animation=4
-app-grid-bg-blur-sigma=100
-app-grid-bg-brightness=30
+app-grid-animation=0
+app-grid-bg-blur-sigma=200
+app-grid-bg-brightness=50
 app-grid-columns=0
 app-grid-content=2
-app-grid-folder-center=true
+app-grid-folder-center=false
 app-grid-folder-columns=0
 app-grid-folder-icon-grid=3
 app-grid-folder-icon-size=64
@@ -1326,41 +483,41 @@ app-grid-folder-rows=0
 app-grid-folder-spacing=12
 app-grid-icon-size=64
 app-grid-incomplete-pages=false
-app-grid-names=0
+app-grid-names=1
 app-grid-order=1
 app-grid-orientation=0
-app-grid-page-height-scale=83
-app-grid-page-width-scale=80
+app-grid-page-height-scale=90
+app-grid-page-width-scale=90
 app-grid-performance=true
 app-grid-remember-page=false
 app-grid-rows=0
 app-grid-show-package-type=1
 app-grid-show-page-arrows=false
 app-grid-show-page-indicators=true
-app-grid-spacing=12
+app-grid-spacing=30
 app-menu-close-wins-ws=true
 app-menu-force-quit=true
 app-menu-move-app=true
 app-menu-window-tmb=true
 center-app-grid=false
 center-dash-to-ws=false
-center-search=true
+center-search=false
 click-empty-close=false
 close-ws-button-mode=2
 dash-bg-color=1
 dash-bg-gs3-style=false
 dash-bg-opacity=15
 dash-bg-radius=0
-dash-icon-scroll=1
+dash-icon-scroll=2
 dash-isolate-workspaces=false
-dash-max-icon-size=48
-dash-module=false
-dash-position=4
+dash-max-icon-size=64
+dash-module=true
+dash-position=0
 dash-position-adjust=-100
-dash-show-windows-before-activation=1
-delay-startup=true
+dash-show-windows-before-activation=0
+delay-startup=false
 enable-page-shortcuts=true
-favorites-notify=0
+favorites-notify=1
 highlighting-style=1
 hot-corner-action=2
 hot-corner-fullscreen=true
@@ -1370,30 +527,26 @@ layout-module=true
 message-tray-module=true
 new-window-focus-fix=false
 new-window-monitor-fix=false
-notification-position=1
+notification-position=2
 osd-position=6
 osd-window-module=true
 overlay-key-module=true
 overlay-key-primary=1
 overlay-key-secondary=1
-overview-bg-blur-sigma=30
-overview-bg-brightness=60
+overview-bg-blur-sigma=200
+overview-bg-brightness=50
 overview-esc-behavior=0
-overview-mode=0
+overview-mode=1
 overview-select-window=0
 overview-sort-windows=0
 panel-module=true
 panel-overview-style=1
 panel-position=0
 panel-visibility=0
-profile-data-0={'workspaceThumbnailsPosition': '0', 'wsMaxSpacing': '350', 'wsPreviewScale': '95', 'secWsPreviewScale': '95', 'secWsPreviewShift': 'false', 'wsThumbnailsFull': 'true', 'secWsThumbnailsPosition': '2', 'dashPosition': '4', 'dashPositionAdjust': '-100', 'wsTmbPositionAdjust': '-82', 'showWsTmbLabels': '3', 'showWsTmbLabelsOnHover': 'true', 'closeWsButtonMode': '2', 'secWsTmbPositionAdjust': '-100', 'dashMaxIconSize': '48', 'centerDashToWs': 'false', 'showAppsIconPosition': '0', 'wsThumbnailScale': '13', 'wsThumbnailScaleAppGrid': '13', 'secWsThumbnailScale': '13', 'showSearchEntry': 'false', 'centerSearch': 'true', 'centerAppGrid': 'false', 'dashBgOpacity': '15', 'dashBgColor': '1', 'dashBgRadius': '0', 'dashBgGS3Style': 'false', 'runningDotStyle': '1', 'enablePageShortcuts': 'true', 'showWsSwitcherBg': 'true', 'showWsPreviewBg': 'true', 'wsPreviewBgRadius': '30', 'showOverviewBackground': '1', 'overviewBgBrightness': '60', 'appGridBgBrightness': '30', 'searchBgBrightness': '73', 'overviewBgBlurSigma': '30', 'appGridBgBlurSigma': '100', 'appGridAnimation': '4', 'searchViewAnimation': '0', 'searchResultsBgStyle': '0', 'workspaceAnimation': '1', 'animationSpeedFactor': '49', 'winPreviewIconSize': '2', 'winTitlePosition': '2', 'startupState': '0', 'overviewMode': '0', 'workspaceSwitcherAnimation': '1', 'wsSwitcherMode': '0', 'searchIconSize': '48', 'searchViewScale': '100', 'appGridOrientation': '0', 'appGridIconSize': '64', 'appGridColumns': '0', 'appGridRows': '0', 'appGridFolderIconSize': '64', 'appGridFolderColumns': '0', 'appGridFolderRows': '0', 'appGridFolderIconGrid': '3', 'appGridContent': '2', 'appGridIncompletePages': 'false', 'appGridOrder': '1', 'appFolderOrder': '1', 'appGridNamesMode': '0', 'appGridActivePreview': 'true', 'appGridFolderCenter': 'true', 'appGridPageWidthScale': '80', 'appGridPageHeightScale': '83', 'appGridSpacing': '12', 'appGridFolderSpacing': '12', 'appGridRememberPage': 'false', 'appFolderRemoveButton': '1', 'appFolderCloseButton': 'true', 'appGridShowPageArrows': 'false', 'appGridShowPageIndicators': 'true', 'appGridShowPackageType': '1', 'searchFuzzy': 'false', 'searchMaxResultsRows': '5', 'searchAppGridMode': '1', 'searchIncludeSettings': 'true', 'dashShowWindowsBeforeActivation': '1', 'dashIconScroll': '1', 'dashIsolateWorkspaces': 'false', 'appMenuForceQuit': 'true', 'appMenuCloseWinsWs': 'true', 'appMenuMoveApp': 'true', 'appMenuWindowTmb': 'true', 'searchWindowsIconScroll': '1', 'panelVisibility': '0', 'panelPosition': '0', 'panelOverviewStyle': '1', 'windowAttentionMode': '0', 'wsSwPopupHPosition': '50', 'wsSwPopupVPosition': '96', 'wsSwPopupMode': '1', 'wsSwitcherWraparound': 'false', 'wsSwitcherIgnoreLast': 'false', 'favoritesNotify': '0', 'notificationPosition': '1', 'osdPosition': '6', 'hotCornerAction': '2', 'hotCornerPosition': '1', 'hotCornerFullscreen': 'true', 'hotCornerRipples': 'true', 'alwaysActivateSelectedWindow': 'false', 'winPreviewSecBtnAction': '2', 'winPreviewMidBtnAction': '1', 'winPreviewShowCloseButton': 'true', 'windowIconClickAction': '1', 'winPreviewHeightCompensation': '50', 'overlayKeyPrimary': '1', 'overlayKeySecondary': '1', 'overviewEscBehavior': '0', 'overviewSortWindows': '0', 'overviewSelectWindow': '0', 'clickEmptyClose': 'false', 'newWindowFocusFix': 'false', 'newWindowMonitorFix': 'false', 'appGridPerformance': 'true', 'highlightingStyle': '1', 'delayStartup': 'true', 'workspaceSwitcherPopupModule': 'true', 'workspaceAnimationModule': 'true', 'workspaceModule': 'true', 'windowManagerModule': 'true', 'windowPreviewModule': 'true', 'windowAttentionHandlerModule': 'true', 'swipeTrackerModule': 'true', 'searchControllerModule': 'true', 'searchModule': 'true', 'panelModule': 'true', 'overlayKeyModule': 'true', 'osdWindowModule': 'true', 'messageTrayModule': 'true', 'layoutModule': 'true', 'dashModule': 'false', 'appFavoritesModule': 'true', 'appDisplayModule': 'true'}
-profile-data-2={'workspaceThumbnailsPosition': '0', 'wsMaxSpacing': '350', 'wsPreviewScale': '95', 'secWsPreviewScale': '95', 'secWsPreviewShift': 'false', 'wsThumbnailsFull': 'false', 'secWsThumbnailsPosition': '2', 'dashPosition': '0', 'dashPositionAdjust': '-100', 'wsTmbPositionAdjust': '-100', 'showWsTmbLabels': '3', 'showWsTmbLabelsOnHover': 'false', 'closeWsButtonMode': '2', 'secWsTmbPositionAdjust': '-100', 'dashMaxIconSize': '48', 'centerDashToWs': 'false', 'showAppsIconPosition': '0', 'wsThumbnailScale': '13', 'wsThumbnailScaleAppGrid': '13', 'secWsThumbnailScale': '13', 'showSearchEntry': 'false', 'centerSearch': 'true', 'centerAppGrid': 'false', 'dashBgOpacity': '15', 'dashBgColor': '1', 'dashBgRadius': '0', 'dashBgGS3Style': 'false', 'runningDotStyle': '1', 'enablePageShortcuts': 'false', 'showWsSwitcherBg': 'false', 'showWsPreviewBg': 'true', 'wsPreviewBgRadius': '30', 'showOverviewBackground': '1', 'overviewBgBrightness': '60', 'appGridBgBrightness': '30', 'searchBgBrightness': '73', 'overviewBgBlurSigma': '30', 'appGridBgBlurSigma': '100', 'smoothBlurTransitions': 'false', 'appGridAnimation': '4', 'searchViewAnimation': '0', 'searchResultsBgStyle': '0', 'workspaceAnimation': '1', 'animationSpeedFactor': '100', 'winPreviewIconSize': '2', 'winTitlePosition': '2', 'startupState': '0', 'overviewMode': '0', 'workspaceSwitcherAnimation': '1', 'wsSwitcherMode': '0', 'searchIconSize': '48', 'searchViewScale': '100', 'appGridIconSize': '64', 'appGridColumns': '0', 'appGridRows': '0', 'appGridFolderIconSize': '64', 'appGridFolderColumns': '0', 'appGridFolderRows': '0', 'appGridFolderIconGrid': '3', 'appGridContent': '2', 'appGridIncompletePages': 'false', 'appGridOrder': '0', 'appFolderOrder': '0', 'appGridNamesMode': '0', 'appGridActivePreview': 'true', 'appGridFolderCenter': 'true', 'appGridPageWidthScale': '80', 'appGridPageHeightScale': '83', 'appGridSpacing': '12', 'appGridFolderSpacing': '12', 'appGridRememberPage': 'false', 'appFolderRemoveButton': '1', 'appFolderCloseButton': 'true', 'appGridShowPageArrows': 'false', 'searchWindowsOrder': '1', 'searchFuzzy': 'false', 'searchMaxResultsRows': '5', 'searchAppGridMode': '1', 'searchIncludeSettings': 'true', 'dashShowWindowsBeforeActivation': '1', 'dashIconScroll': '1', 'dashIsolateWorkspaces': 'false', 'appMenuForceQuit': 'true', 'appMenuCloseWinsWs': 'true', 'appMenuMoveApp': 'true', 'appMenuWindowTmb': 'true', 'searchWindowsIconScroll': '1', 'panelVisibility': '0', 'panelPosition': '0', 'panelOverviewStyle': '1', 'windowAttentionMode': '0', 'wsSwPopupHPosition': '50', 'wsSwPopupVPosition': '96', 'wsSwPopupMode': '1', 'wsSwitcherWraparound': 'false', 'wsSwitcherIgnoreLast': 'false', 'favoritesNotify': '0', 'notificationPosition': '2', 'osdPosition': '6', 'hotCornerAction': '1', 'hotCornerPosition': '1', 'hotCornerFullscreen': 'true', 'hotCornerRipples': 'true', 'alwaysActivateSelectedWindow': 'false', 'winPreviewSecBtnAction': '2', 'winPreviewMidBtnAction': '1', 'winPreviewShowCloseButton': 'true', 'windowIconClickAction': '1', 'winPreviewHeightCompensation': '50', 'overlayKeyPrimary': '1', 'overlayKeySecondary': '1', 'overviewEscBehavior': '0', 'overviewSortWindows': '0', 'overviewSelectWindow': '0', 'clickEmptyClose': 'false', 'newWindowFocusFix': 'false', 'newWindowMonitorFix': 'false', 'appGridPerformance': 'true', 'highlightingStyle': '1', 'delayStartup': 'false', 'workspaceSwitcherPopupModule': 'true', 'workspaceAnimationModule': 'true', 'workspaceModule': 'true', 'windowManagerModule': 'true', 'windowPreviewModule': 'true', 'windowAttentionHandlerModule': 'true', 'swipeTrackerModule': 'true', 'searchControllerModule': 'true', 'searchModule': 'true', 'panelModule': 'true', 'overlayKeyModule': 'true', 'osdWindowModule': 'true', 'messageTrayModule': 'true', 'layoutModule': 'true', 'dashModule': 'true', 'appFavoritesModule': 'true', 'appDisplayModule': 'true'}
-profile-data-3={'workspaceThumbnailsPosition': '5', 'wsMaxSpacing': '350', 'wsPreviewScale': '95', 'secWsPreviewScale': '95', 'secWsPreviewShift': 'false', 'wsThumbnailsFull': 'true', 'secWsThumbnailsPosition': '2', 'dashPosition': '4', 'dashPositionAdjust': '-100', 'wsTmbPositionAdjust': '-12', 'showWsTmbLabels': '3', 'showWsTmbLabelsOnHover': 'false', 'closeWsButtonMode': '2', 'secWsTmbPositionAdjust': '-100', 'dashMaxIconSize': '48', 'centerDashToWs': 'false', 'showAppsIconPosition': '0', 'wsThumbnailScale': '13', 'wsThumbnailScaleAppGrid': '13', 'secWsThumbnailScale': '13', 'showSearchEntry': 'false', 'centerSearch': 'true', 'centerAppGrid': 'false', 'dashBgOpacity': '15', 'dashBgColor': '1', 'dashBgRadius': '0', 'dashBgGS3Style': 'false', 'runningDotStyle': '1', 'enablePageShortcuts': 'false', 'showWsSwitcherBg': 'false', 'showWsPreviewBg': 'true', 'wsPreviewBgRadius': '30', 'showOverviewBackground': '1', 'overviewBgBrightness': '60', 'appGridBgBrightness': '30', 'searchBgBrightness': '73', 'overviewBgBlurSigma': '30', 'appGridBgBlurSigma': '100', 'smoothBlurTransitions': 'false', 'appGridAnimation': '4', 'searchViewAnimation': '0', 'searchResultsBgStyle': '0', 'workspaceAnimation': '1', 'animationSpeedFactor': '49', 'winPreviewIconSize': '2', 'winTitlePosition': '2', 'startupState': '0', 'overviewMode': '0', 'workspaceSwitcherAnimation': '1', 'wsSwitcherMode': '0', 'searchIconSize': '48', 'searchViewScale': '100', 'appGridIconSize': '64', 'appGridColumns': '0', 'appGridRows': '0', 'appGridFolderIconSize': '64', 'appGridFolderColumns': '0', 'appGridFolderRows': '0', 'appGridFolderIconGrid': '3', 'appGridContent': '2', 'appGridIncompletePages': 'false', 'appGridOrder': '0', 'appFolderOrder': '0', 'appGridNamesMode': '0', 'appGridActivePreview': 'true', 'appGridFolderCenter': 'true', 'appGridPageWidthScale': '80', 'appGridPageHeightScale': '83', 'appGridSpacing': '12', 'appGridFolderSpacing': '12', 'appGridRememberPage': 'false', 'appFolderRemoveButton': '1', 'appFolderCloseButton': 'true', 'appGridShowPageArrows': 'false', 'searchWindowsOrder': '1', 'searchFuzzy': 'false', 'searchMaxResultsRows': '5', 'searchAppGridMode': '1', 'searchIncludeSettings': 'true', 'dashShowWindowsBeforeActivation': '1', 'dashIconScroll': '1', 'dashIsolateWorkspaces': 'false', 'appMenuForceQuit': 'true', 'appMenuCloseWinsWs': 'true', 'appMenuMoveApp': 'true', 'appMenuWindowTmb': 'true', 'searchWindowsIconScroll': '1', 'panelVisibility': '0', 'panelPosition': '0', 'panelOverviewStyle': '1', 'windowAttentionMode': '0', 'wsSwPopupHPosition': '50', 'wsSwPopupVPosition': '96', 'wsSwPopupMode': '1', 'wsSwitcherWraparound': 'false', 'wsSwitcherIgnoreLast': 'false', 'favoritesNotify': '0', 'notificationPosition': '1', 'osdPosition': '6', 'hotCornerAction': '1', 'hotCornerPosition': '1', 'hotCornerFullscreen': 'true', 'hotCornerRipples': 'true', 'alwaysActivateSelectedWindow': 'false', 'winPreviewSecBtnAction': '2', 'winPreviewMidBtnAction': '1', 'winPreviewShowCloseButton': 'true', 'windowIconClickAction': '1', 'winPreviewHeightCompensation': '50', 'overlayKeyPrimary': '3', 'overlayKeySecondary': '3', 'overviewEscBehavior': '0', 'overviewSortWindows': '0', 'overviewSelectWindow': '0', 'clickEmptyClose': 'false', 'newWindowFocusFix': 'false', 'newWindowMonitorFix': 'false', 'appGridPerformance': 'true', 'highlightingStyle': '1', 'delayStartup': 'true', 'workspaceSwitcherPopupModule': 'true', 'workspaceAnimationModule': 'true', 'workspaceModule': 'true', 'windowManagerModule': 'true', 'windowPreviewModule': 'true', 'windowAttentionHandlerModule': 'true', 'swipeTrackerModule': 'true', 'searchControllerModule': 'true', 'searchModule': 'true', 'panelModule': 'true', 'overlayKeyModule': 'true', 'osdWindowModule': 'true', 'messageTrayModule': 'true', 'layoutModule': 'true', 'dashModule': 'false', 'appFavoritesModule': 'true', 'appDisplayModule': 'true'}
-profile-data-4={'workspaceThumbnailsPosition': '5', 'wsMaxSpacing': '350', 'wsPreviewScale': '95', 'secWsPreviewScale': '95', 'secWsPreviewShift': 'false', 'wsThumbnailsFull': 'true', 'secWsThumbnailsPosition': '2', 'dashPosition': '4', 'dashPositionAdjust': '-100', 'wsTmbPositionAdjust': '-12', 'showWsTmbLabels': '3', 'showWsTmbLabelsOnHover': 'false', 'closeWsButtonMode': '2', 'secWsTmbPositionAdjust': '-100', 'dashMaxIconSize': '48', 'centerDashToWs': 'false', 'showAppsIconPosition': '0', 'wsThumbnailScale': '13', 'wsThumbnailScaleAppGrid': '13', 'secWsThumbnailScale': '13', 'showSearchEntry': 'false', 'centerSearch': 'true', 'centerAppGrid': 'false', 'dashBgOpacity': '15', 'dashBgColor': '1', 'dashBgRadius': '0', 'dashBgGS3Style': 'false', 'runningDotStyle': '1', 'enablePageShortcuts': 'false', 'showWsSwitcherBg': 'false', 'showWsPreviewBg': 'true', 'wsPreviewBgRadius': '30', 'showOverviewBackground': '1', 'overviewBgBrightness': '60', 'appGridBgBrightness': '30', 'searchBgBrightness': '73', 'overviewBgBlurSigma': '30', 'appGridBgBlurSigma': '100', 'smoothBlurTransitions': 'false', 'appGridAnimation': '4', 'searchViewAnimation': '0', 'searchResultsBgStyle': '0', 'workspaceAnimation': '1', 'animationSpeedFactor': '49', 'winPreviewIconSize': '2', 'winTitlePosition': '2', 'startupState': '0', 'overviewMode': '0', 'workspaceSwitcherAnimation': '1', 'wsSwitcherMode': '0', 'searchIconSize': '48', 'searchViewScale': '100', 'appGridIconSize': '64', 'appGridColumns': '0', 'appGridRows': '0', 'appGridFolderIconSize': '64', 'appGridFolderColumns': '0', 'appGridFolderRows': '0', 'appGridFolderIconGrid': '3', 'appGridContent': '2', 'appGridIncompletePages': 'false', 'appGridOrder': '0', 'appFolderOrder': '0', 'appGridNamesMode': '0', 'appGridActivePreview': 'true', 'appGridFolderCenter': 'true', 'appGridPageWidthScale': '80', 'appGridPageHeightScale': '83', 'appGridSpacing': '12', 'appGridFolderSpacing': '12', 'appGridRememberPage': 'false', 'appFolderRemoveButton': '1', 'appFolderCloseButton': 'true', 'appGridShowPageArrows': 'false', 'searchWindowsOrder': '1', 'searchFuzzy': 'false', 'searchMaxResultsRows': '5', 'searchAppGridMode': '1', 'searchIncludeSettings': 'true', 'dashShowWindowsBeforeActivation': '1', 'dashIconScroll': '1', 'dashIsolateWorkspaces': 'false', 'appMenuForceQuit': 'true', 'appMenuCloseWinsWs': 'true', 'appMenuMoveApp': 'true', 'appMenuWindowTmb': 'true', 'searchWindowsIconScroll': '1', 'panelVisibility': '0', 'panelPosition': '0', 'panelOverviewStyle': '1', 'windowAttentionMode': '0', 'wsSwPopupHPosition': '50', 'wsSwPopupVPosition': '96', 'wsSwPopupMode': '1', 'wsSwitcherWraparound': 'false', 'wsSwitcherIgnoreLast': 'false', 'favoritesNotify': '0', 'notificationPosition': '1', 'osdPosition': '6', 'hotCornerAction': '1', 'hotCornerPosition': '1', 'hotCornerFullscreen': 'true', 'hotCornerRipples': 'true', 'alwaysActivateSelectedWindow': 'false', 'winPreviewSecBtnAction': '2', 'winPreviewMidBtnAction': '1', 'winPreviewShowCloseButton': 'true', 'windowIconClickAction': '1', 'winPreviewHeightCompensation': '50', 'overlayKeyPrimary': '3', 'overlayKeySecondary': '3', 'overviewEscBehavior': '0', 'overviewSortWindows': '0', 'overviewSelectWindow': '0', 'clickEmptyClose': 'false', 'newWindowFocusFix': 'false', 'newWindowMonitorFix': 'false', 'appGridPerformance': 'true', 'highlightingStyle': '1', 'delayStartup': 'true', 'workspaceSwitcherPopupModule': 'true', 'workspaceAnimationModule': 'true', 'workspaceModule': 'true', 'windowManagerModule': 'true', 'windowPreviewModule': 'true', 'windowAttentionHandlerModule': 'true', 'swipeTrackerModule': 'true', 'searchControllerModule': 'true', 'searchModule': 'true', 'panelModule': 'true', 'overlayKeyModule': 'true', 'osdWindowModule': 'true', 'messageTrayModule': 'true', 'layoutModule': 'true', 'dashModule': 'false', 'appFavoritesModule': 'true', 'appDisplayModule': 'true'}
-profile-name-2='GNOME 4x Layout, Bottom Hot Edge (Horizontal WS)'
+profile-data-0={'workspaceThumbnailsPosition': '0', 'wsMaxSpacing': '350', 'wsPreviewScale': '98', 'secWsPreviewScale': '98', 'secWsPreviewShift': 'false', 'wsThumbnailsFull': 'false', 'secWsThumbnailsPosition': '2', 'dashPosition': '0', 'dashPositionAdjust': '-100', 'wsTmbPositionAdjust': '-85', 'showWsTmbLabels': '3', 'showWsTmbLabelsOnHover': 'false', 'closeWsButtonMode': '2', 'secWsTmbPositionAdjust': '-100', 'dashMaxIconSize': '64', 'centerDashToWs': 'false', 'showAppsIconPosition': '0', 'wsThumbnailScale': '13', 'wsThumbnailScaleAppGrid': '13', 'wsThumbnailScaleSearch': '10', 'secWsThumbnailScale': '13', 'showSearchEntry': 'false', 'centerSearch': 'false', 'centerAppGrid': 'false', 'dashBgOpacity': '15', 'dashBgColor': '1', 'dashBgRadius': '0', 'dashBgGS3Style': 'false', 'runningDotStyle': '1', 'enablePageShortcuts': 'true', 'showWsSwitcherBg': 'false', 'showWsPreviewBg': 'true', 'wsPreviewBgRadius': '30', 'showOverviewBackground': '1', 'overviewBgBrightness': '50', 'appGridBgBrightness': '50', 'searchBgBrightness': '50', 'overviewBgBlurSigma': '200', 'appGridBgBlurSigma': '200', 'appGridAnimation': '0', 'searchViewAnimation': '0', 'searchResultsBgStyle': '0', 'workspaceAnimation': '1', 'animationSpeedFactor': '100', 'winPreviewIconSize': '1', 'winTitlePosition': '0', 'startupState': '0', 'overviewMode': '1', 'workspaceSwitcherAnimation': '1', 'wsSwitcherMode': '0', 'searchIconSize': '48', 'searchViewScale': '100', 'appGridOrientation': '0', 'appGridIconSize': '64', 'appGridColumns': '0', 'appGridRows': '0', 'appGridFolderIconSize': '64', 'appGridFolderColumns': '0', 'appGridFolderRows': '0', 'appGridFolderIconGrid': '3', 'appGridContent': '2', 'appGridIncompletePages': 'false', 'appGridOrder': '1', 'appFolderOrder': '1', 'appGridNamesMode': '1', 'appGridActivePreview': 'true', 'appGridFolderCenter': 'false', 'appGridPageWidthScale': '90', 'appGridPageHeightScale': '90', 'appGridSpacing': '30', 'appGridFolderSpacing': '12', 'appGridRememberPage': 'false', 'appFolderRemoveButton': '1', 'appFolderCloseButton': 'true', 'appGridShowPageArrows': 'false', 'appGridShowPageIndicators': 'true', 'appGridShowPackageType': '1', 'searchFuzzy': 'false', 'searchMaxResultsRows': '5', 'searchAppGridMode': '1', 'searchIncludeSettings': 'true', 'activateSettingsWindow': '2', 'dashShowWindowsBeforeActivation': '0', 'dashIconScroll': '2', 'dashIsolateWorkspaces': 'false', 'appMenuForceQuit': 'true', 'appMenuCloseWinsWs': 'true', 'appMenuMoveApp': 'true', 'appMenuWindowTmb': 'true', 'searchWindowsIconScroll': '1', 'panelVisibility': '0', 'panelPosition': '0', 'panelOverviewStyle': '1', 'windowAttentionMode': '0', 'wsSwPopupHPosition': '50', 'wsSwPopupVPosition': '100', 'wsSwPopupMode': '1', 'wsSwitcherWraparound': 'false', 'wsSwitcherIgnoreLast': 'false', 'favoritesNotify': '1', 'notificationPosition': '2', 'osdPosition': '6', 'hotCornerAction': '2', 'hotCornerPosition': '1', 'hotCornerFullscreen': 'true', 'hotCornerRipples': 'true', 'alwaysActivateSelectedWindow': 'false', 'winPreviewSecBtnAction': '0', 'winPreviewMidBtnAction': '0', 'winPreviewCloseButton': '1', 'windowIconClickAction': '1', 'winPreviewHeightCompensation': '80', 'overlayKeyPrimary': '1', 'overlayKeySecondary': '1', 'overviewEscBehavior': '0', 'overviewSortWindows': '0', 'overviewSelectWindow': '0', 'clickEmptyClose': 'false', 'highlightingStyle': '1', 'appGridPerformance': 'true', 'smoothOverviewAnimation': 'true', 'newWindowMonitorFix': 'false', 'newWindowFocusFix': 'false', 'workspaceSwitcherPopupModule': 'true', 'workspaceAnimationModule': 'true', 'workspaceModule': 'true', 'windowManagerModule': 'true', 'windowPreviewModule': 'true', 'windowAttentionHandlerModule': 'true', 'swipeTrackerModule': 'true', 'searchControllerModule': 'true', 'searchModule': 'true', 'panelModule': 'true', 'overlayKeyModule': 'true', 'osdWindowModule': 'true', 'messageTrayModule': 'true', 'layoutModule': 'true', 'dashModule': 'true', 'appFavoritesModule': 'true', 'appDisplayModule': 'true'}
 running-dot-style=1
 search-app-grid-mode=1
-search-bg-brightness=73
+search-bg-brightness=50
 search-controller-module=true
 search-fuzzy=false
 search-icon-size=48
@@ -1404,9 +557,8 @@ search-results-bg-style=0
 search-view-animation=0
 search-width-scale=100
 search-windows-icon-scroll=1
-search-windows-order=1
 sec-wst-position-adjust=-100
-secondary-ws-preview-scale=95
+secondary-ws-preview-scale=98
 secondary-ws-preview-shift=false
 secondary-ws-thumbnail-scale=13
 secondary-ws-thumbnails-position=2
@@ -1414,19 +566,20 @@ show-app-icon-position=0
 show-overview-background=1
 show-search-entry=false
 show-ws-preview-bg=true
-show-ws-switcher-bg=true
+show-ws-switcher-bg=false
 show-wst-labels=3
-show-wst-labels-on-hover=true
-smooth-blur-transitions=false
+show-wst-labels-on-hover=false
+smooth-overview-animation=true
 startup-state=0
 swipe-tracker-module=true
 win-attention-handler-module=true
-win-preview-height-compensation=50
-win-preview-icon-size=2
-win-preview-mid-mouse-btn-action=1
-win-preview-sec-mouse-btn-action=2
+win-preview-close-button=1
+win-preview-height-compensation=80
+win-preview-icon-size=1
+win-preview-mid-mouse-btn-action=0
+win-preview-sec-mouse-btn-action=0
 win-preview-show-close-button=true
-win-title-position=2
+win-title-position=0
 window-attention-mode=0
 window-icon-click-action=1
 window-manager-module=true
@@ -1438,84 +591,68 @@ workspace-switcher-animation=1
 workspace-switcher-popup-module=true
 ws-max-spacing=350
 ws-preview-bg-radius=30
-ws-preview-scale=95
+ws-preview-scale=98
 ws-sw-popup-h-position=50
 ws-sw-popup-mode=1
-ws-sw-popup-v-position=96
+ws-sw-popup-v-position=100
 ws-switcher-ignore-last=false
 ws-switcher-mode=0
 ws-switcher-wraparound=false
 ws-thumbnail-scale=13
 ws-thumbnail-scale-appgrid=13
-ws-thumbnails-full=true
+ws-thumbnail-scale-search=10
+ws-thumbnails-full=false
 ws-thumbnails-position=0
-wst-position-adjust=-82
+wst-position-adjust=-85
 
-[org/gnome/shell/extensions/vitals]
-fixed-widths=false
-hide-icons=false
-hide-zeros=false
-icon-style=0
-menu-centered=false
-position-in-panel=4
-show-battery=false
-show-fan=false
-show-memory=false
-show-network=false
-show-processor=false
-show-storage=false
-show-system=false
-show-temperature=false
-show-voltage=false
-use-higher-precision=false
+[org/gnome/shell/extensions/wack-lockscreen-clock]
+cupertino-always-show-user=true
+cupertino-lockscreen-message-enable=false
+lockscreen-mode='cupertino'
 
 [org/gnome/shell/extensions/weather-oclock]
-weather-after-clock=false
+weather-after-clock=true
 
 [org/gnome/shell/keybindings]
-focus-active-notification=['<Alt><Super>n']
-show-screen-recording-ui=['<Shift><Super>r']
+focus-active-notification=['<Shift><Super>n']
+switch-to-application-2=@as []
+switch-to-application-3=@as []
+switch-to-application-4=@as []
 toggle-message-tray=['<Super>n']
 
 [org/gnome/shell/weather]
 automatic-location=true
-locations=[<(uint32 2, <('Hyderabad', 'VOHY', true, [(0.30455995447301049, 1.3695016922159813)], [(0.30325580954933529, 1.3696374264719091)])>)>]
+locations=[<(uint32 2, <('Visakhapatnam Airport/INS Dega Air Station', 'VOVZ', false, [(0.30929173406138488, 1.4525405659416397)], @a(dd) [])>)>, <(uint32 2, <('Indianapolis International Airport', 'KIND', false, [(0.69333204535474746, -1.5059040078213661)], @a(dd) [])>)>]
 
 [org/gnome/shell/world-clocks]
 locations=@av []
 
 [org/gnome/software]
-check-timestamp=int64 1774668920
+check-timestamp=int64 1797439408
+download-updates=false
+download-updates-notify=true
 first-run=false
-flatpak-purge-timestamp=int64 1774675959
-install-timestamp=int64 1772255097
-packagekit-historical-updates-timestamp=uint64 1774330529
+flatpak-purge-timestamp=int64 1796964296
+install-timestamp=int64 1796791377
+packagekit-historical-updates-timestamp=uint64 1796791377
+show-only-free-apps=true
 show-only-verified-apps=true
-update-notification-timestamp=int64 1773898844
-upgrade-notification-timestamp=int64 1761713859
+update-notification-timestamp=int64 1797439084
+upgrade-notification-timestamp=int64 1794843970
+
+[org/gnome/system/location]
+enabled=false
 
 [org/gnome/tweaks]
 show-extensions-notice=false
 
-[org/gtk/gtk4/settings/color-chooser]
-custom-colors=[(0.94333332777023315, 0.88497245311737061, 0.85214442014694214, 1.0), (0.57333332300186157, 0.41069775819778442, 0.35355556011199951, 1.0), (0.74901962280273438, 0.65882354974746704, 0.25098040699958801, 1.0), (0.75, 0.6600000262260437, 0.24999998509883881, 1.0), (0.070588238537311554, 0.60784316062927246, 0.69803923368453979, 1.0), (0.071988902986049652, 0.60921186208724976, 0.6966666579246521, 1.0), (0.62352943420410156, 0.88235294818878174, 0.90588235855102539, 1.0), (0.82666665315628052, 0.63884800672531128, 0.23973335325717926, 1.0)]
-selected-color=(true, 0.87843137979507446, 0.10588235408067703, 0.14117647707462311, 1.0)
-
 [org/gtk/gtk4/settings/file-chooser]
-date-format='regular'
-location-mode='path-bar'
 show-hidden=true
-sidebar-width=140
-sort-column='name'
-sort-directories-first=true
-sort-order='ascending'
-type-format='category'
-view-type='list'
-window-size=(881, 329)
+sort-directories-first=false
 
 [org/gtk/settings/color-chooser]
-custom-colors=[(0.13725490196078433, 0.31764705882352939, 0.5607843137254902, 1.0), (0.97254901960784312, 0.97254901960784312, 0.97254901960784312, 1.0), (0.85490196078431369, 0.85490196078431369, 0.85490196078431369, 1.0), (0.92000000000000004, 0.86166568627450979, 0.30973333333333336, 1.0), (0.34509803921568627, 0.45490196078431372, 0.8901960784313725, 1.0), (0.90980392156862744, 0.94901960784313721, 0.99607843137254903, 1.0), (1.0, 0.0, 0.0, 1.0), (0.75649967320261446, 0.56931111111111121, 0.91333333333333344, 1.0)]
-selected-color=(true, 0.90196078431372551, 0.38039215686274508, 0.0, 1.0)
+custom-colors=[(0.61176470588235299, 0.4823529411764706, 0.27058823529411763, 1.0)]
+selected-color=(true, 0.96470588235294119, 0.96078431372549022, 0.95686274509803926, 1.0)
 
 [org/gtk/settings/file-chooser]
 clock-format='12h'
@@ -1524,14 +661,10 @@ location-mode='path-bar'
 show-hidden=false
 show-size-column=true
 show-type-column=true
-sidebar-width=192
+sidebar-width=197
 sort-column='name'
 sort-directories-first=false
-sort-order='descending'
+sort-order='ascending'
 type-format='category'
 window-position=(45, 29)
-window-size=(1206, 673)
-
-[org/nemo/desktop]
-computer-icon-visible=false
-volumes-visible=true
+window-size=(1203, 978)

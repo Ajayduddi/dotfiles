@@ -3,7 +3,7 @@
  * prefs.js
  *
  * @author     GdH <G-dH@github.com>
- * @copyright  2022 - 2025
+ * @copyright  2022 - 2026
  * @license    GPL-3.0
  */
 
@@ -51,14 +51,14 @@ export default class VShell extends ExtensionPreferences {
                 optionList: this._getAppGridOptionList(itemFactory),
             },
             {
-                title: _('Modules'),
-                iconName: 'application-x-addon-symbolic',
-                optionList: this._getModulesOptionList(itemFactory),
-            },
-            {
                 title: _('Misc'),
                 iconName: 'preferences-other-symbolic',
                 optionList: this._getMiscOptionList(itemFactory),
+            },
+            {
+                title: _('Modules'),
+                iconName: 'application-x-addon-symbolic',
+                optionList: this._getModulesOptionList(itemFactory),
             },
             {
                 title: _('About'),
@@ -233,12 +233,12 @@ export default class VShell extends ExtensionPreferences {
                 'workspaceThumbnailsPosition',
                 // this mess is just because of backward compatibility
                 [
-                    [_('Left        \t Vertical Orientation'), 0],
-                    [_('Right       \t Vertical Orientation'), 1],
-                    [_('Hide        \t Vertical Orientation'), 4],
-                    [_('Top         \t Horizontal Orientation'), 5],
-                    [_('Bottom     \t Horizontal Orientation'), 6],
-                    [_('Hide        \t Horizontal Orientation'), 9],
+                    [_('Left         \t Vertical Orientation'), 0],
+                    [_('Right        \t Vertical Orientation'), 1],
+                    [_('Hide         \t Vertical Orientation'), 4],
+                    [_('Top          \t Horizontal Orientation'), 5],
+                    [_('Bottom       \t Horizontal Orientation'), 6],
+                    [_('Hide         \t Horizontal Orientation'), 9],
                 ]
             )
         );
@@ -303,6 +303,24 @@ export default class VShell extends ExtensionPreferences {
                 _('Allows you to set different thumbnails scale for the Applications view'),
                 wsThumbnailAppScale,
                 'wsThumbnailScaleAppGrid'
+            )
+        );
+
+        const wsThumbnailSearchScaleAdjustment = new Gtk.Adjustment({
+            upper: 30,
+            lower: 0,
+            step_increment: 1,
+            page_increment: 1,
+        });
+
+        const wsThumbnailSearchScale = itemFactory.newScale(wsThumbnailSearchScaleAdjustment);
+        wsThumbnailSearchScale.add_mark(13, Gtk.PositionType.TOP, null);
+        optionList.push(
+            itemFactory.getRowWidget(
+                _('Workspace Thumbnails Max Scale - Search'),
+                _('Allows you to set different thumbnails scale when the Search view is active'),
+                wsThumbnailSearchScale,
+                'wsThumbnailScaleSearch'
             )
         );
 
@@ -820,14 +838,17 @@ export default class VShell extends ExtensionPreferences {
         optionList.push(
             itemFactory.getRowWidget(
                 _('Show Close Window Button'),
-                _('Allows you to hide close window button'),
-                itemFactory.newSwitch(),
-                'winPreviewShowCloseButton',
-                null,
+                _('Allows you to hide close window button or show it for all windows which is useful on touch-screen devices'),
+                itemFactory.newDropDown(),
+                'winPreviewCloseButton',
+                [
+                    [_('Selected Window (Default)'), 1],
+                    [_('All Windows'), 2],
+                    [_('Hide'), 0],
+                ],
                 'windowPreviewModule'
             )
         );
-
 
         optionList.push(
             itemFactory.getRowWidget(
@@ -1529,6 +1550,21 @@ export default class VShell extends ExtensionPreferences {
 
         optionList.push(
             itemFactory.getRowWidget(
+                _('GNOME Settings Window Behavior'),
+                _('When the GNOME Settings window is open but unfocused, activating one of its panels via search results in a notification rather than window activation in the default GNOME Shell. V-Shell allows you to fix this issue so the Settings window is immediately activated, or moved to the current workspace and then activated'),
+                itemFactory.newDropDown(),
+                'activateSettingsWindow',
+                [
+                    [_('Default'), 0],
+                    [_('Switch to Window'), 1],
+                    [_('Move Window to Current Workspace'), 2],
+                ],
+                'searchModule'
+            )
+        );
+
+        optionList.push(
+            itemFactory.getRowWidget(
                 _('Animations')
             )
         );
@@ -2137,24 +2173,6 @@ export default class VShell extends ExtensionPreferences {
             )
         );
 
-
-        // --------------------------------------------------------------------------------------
-
-        optionList.push(
-            itemFactory.getRowWidget(
-                _('Performance')
-            )
-        );
-
-        optionList.push(
-            itemFactory.getRowWidget(
-                _('Smooth App Grid Animations'),
-                _('This option allows V-Shell to pre-realize app grid and app folders during session startup in order to avoid stuttering animations when using them for the first time. If enabled, the session startup needs a little bit more time to finish and necessary memory will be allocated at this time'),
-                itemFactory.newSwitch(),
-                'appGridPerformance'
-            )
-        );
-
         // --------------------------------------------------------------------------------------
 
         optionList.push(
@@ -2408,16 +2426,31 @@ export default class VShell extends ExtensionPreferences {
 
         optionList.push(
             itemFactory.getRowWidget(
-                _('Workarounds / Hacks')
+                _('Performance')
             )
         );
 
         optionList.push(
             itemFactory.getRowWidget(
-                _('Delay at Startup'),
-                _("If you encounter issues during GNOME Shell startup after logging in, which could be caused by V-Shell's incompatibility with another extension, try enabling this option. When enabled, V-Shell is activated after the startup is complete. It will activate automatically when Dash to Dock, Ubuntu Dock or Dash to Panel extensions are detected."),
+                _('Smooth Overview Animation'),
+                _('When many windows are open, the transition animation to the Activities overview may skip its initial frames or be skipped entirely because it starts before the overview is ready. With this option enabled, V-Shell waits until the overview is ready before starting the animation'),
                 itemFactory.newSwitch(),
-                'delayStartup'
+                'smoothOverviewAnimation'
+            )
+        );
+
+        optionList.push(
+            itemFactory.getRowWidget(
+                _('Smooth App Grid Animations'),
+                _('This option allows V-Shell to pre-realize app grid and app folders during session startup in order to avoid stuttering animations when using them for the first time. If enabled, the session startup needs a little bit more time to finish and necessary memory will be allocated at this time'),
+                itemFactory.newSwitch(),
+                'appGridPerformance'
+            )
+        );
+
+        optionList.push(
+            itemFactory.getRowWidget(
+                _('Workarounds / Hacks')
             )
         );
 
