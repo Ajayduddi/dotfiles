@@ -15,7 +15,7 @@ cat > "$work/bin/podman" <<'MOCK'
 set -eu
 echo "$*" >> "$CALLS"
 case $1 in
-  create) echo stopped ;;
+  create) [[ $3 =~ ^docker.io/library/docker@sha256:[a-f0-9]{64}$ ]] || exit 1; echo stopped ;;
   cp) case $2 in
     stopped:/usr/local/bin/docker) cp "$HOME/../bin/client" "$3" ;;
     stopped:/usr/local/libexec/docker/cli-plugins/docker-compose|stopped:/usr/local/libexec/docker/cli-plugins/docker-buildx) echo plugin > "$3" ;;
@@ -56,6 +56,7 @@ run
 [[ $(cat "$HOME/context") == "unix://$XDG_RUNTIME_DIR/podman/podman.sock" ]]
 [[ ! -e $HOME/.local/bin/dockerd ]]
 run
+run --verify
 [[ $(grep -c '^create ' "$CALLS") == 1 && $(grep -c '^cp ' "$CALLS") == 3 ]]
 unlink "$HOME/.docker/config.json"
 echo '{"auths":{"private":{}}}' > "$HOME/.docker/config.json"

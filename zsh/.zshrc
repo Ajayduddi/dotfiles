@@ -39,7 +39,8 @@ export PATH="$BUN_INSTALL/bin:$PATH"
 # Zsh Plugins: Autocomplete, Autosuggestions, Syntax Highlighting
 ############################################
 # Enable tab completion
-autoload -U compinit && compinit -u
+fpath=("$HOME/.local/share/zsh/site-functions" $fpath)
+autoload -Uz compinit && compinit
 
 # Enable colors
 autoload -U colors && colors
@@ -93,23 +94,18 @@ lscolor-legend() {
   done
 }
 
-# Autosuggestions
-if [ -f "${ZSH_CUSTOM:-$HOME/.oh-my-zsh/custom}/plugins/zsh-autosuggestions/zsh-autosuggestions.zsh" ]; then
-    source "${ZSH_CUSTOM:-$HOME/.oh-my-zsh/custom}/plugins/zsh-autosuggestions/zsh-autosuggestions.zsh"
-    ZSH_AUTOSUGGEST_HIGHLIGHT_STYLE='fg=8'
-else
-    echo "⚠️  zsh-autosuggestions not found."
-    echo "   Install with: git clone https://github.com/zsh-users/zsh-autosuggestions \\
-        \${ZSH_CUSTOM:-~/.oh-my-zsh/custom}/plugins/zsh-autosuggestions"
+# Install Zinit on first use. Keep autosuggestions ready for Ctrl+R.
+ZINIT_HOME="${XDG_DATA_HOME:-$HOME/.local/share}/zinit/zinit.git"
+if [[ ! -f "$ZINIT_HOME/zinit.zsh" ]]; then
+    mkdir -p "${ZINIT_HOME:h}" &&
+        git clone https://github.com/zdharma-continuum/zinit.git "$ZINIT_HOME"
 fi
 
-# Syntax Highlighting
-if [ -f "${ZSH_CUSTOM:-$HOME/.oh-my-zsh/custom}/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh" ]; then
-    source "${ZSH_CUSTOM:-$HOME/.oh-my-zsh/custom}/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh"
+if [[ -r "$ZINIT_HOME/zinit.zsh" ]] && source "$ZINIT_HOME/zinit.zsh"; then
+    ZSH_AUTOSUGGEST_HIGHLIGHT_STYLE='fg=8'
+    zinit light zsh-users/zsh-autosuggestions
 else
-    echo "⚠️  zsh-syntax-highlighting not found."
-    echo "   Install with: git clone https://github.com/zsh-users/zsh-syntax-highlighting \\
-        \${ZSH_CUSTOM:-~/.oh-my-zsh/custom}/plugins/zsh-syntax-highlighting"
+    print -u2 "Zinit unavailable. Check $ZINIT_HOME and your network connection."
 fi
 
 ############################################
@@ -251,6 +247,10 @@ bindkey '^F' fzf-smart-widget
 ############################################
 # Disable autosuggestions while using history search
 fzf-history-widget-without-autosuggest() {
+    if (( ! ${+widgets[autosuggest-disable]} )); then
+        fzf-history-widget
+        return
+    fi
     zle autosuggest-disable
     fzf-history-widget
     zle autosuggest-enable
@@ -318,11 +318,17 @@ fi
 export PATH=/usr/pgsql-17/bin:$PATH
 export PATH=$PATH:$HOME/go/bin
 
-# Lerd completions
-fpath=(/home/ajay/.local/share/zsh/site-functions $fpath)
-autoload -Uz compinit && compinit
-
-
 # modern-web-guidance@googlechrome
 export DISABLE_TELEMETRY=1
 
+# Load highlighting synchronously after all ZLE widgets and keybindings.
+if (( $+functions[zinit] )); then
+    zinit light zsh-users/zsh-syntax-highlighting
+fi
+
+# Lerd
+export PATH="/home/ajay/.local/share/lerd/bin:$PATH"
+
+# Lerd completions
+fpath=(/home/ajay/.local/share/zsh/site-functions $fpath)
+autoload -Uz compinit && compinit

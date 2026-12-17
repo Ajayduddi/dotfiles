@@ -64,7 +64,6 @@ colord
 compiler-rt20
 compsize
 consul
-containerd.io
 coreutils
 cpio
 cpp
@@ -105,10 +104,6 @@ distrobox
 dnf5
 dnf5-plugins
 dnsmasq
-docker-buildx-plugin
-docker-ce
-docker-ce-cli
-docker-compose-plugin
 dockerman
 docker-sbx
 dos2unix

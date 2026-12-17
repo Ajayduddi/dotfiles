@@ -9,6 +9,10 @@
 
 set -Eeuo pipefail
 umask 077
+# shellcheck source=scripts/lib/platform.sh
+source "$(dirname "${BASH_SOURCE[0]}")/lib/platform.sh"
+# shellcheck source=scripts/lib/logging.sh
+source "$(dirname "${BASH_SOURCE[0]}")/lib/logging.sh"
 
 SCRIPT_NAME=$(basename "$0")
 SCRIPT_VERSION="2.0.0"
@@ -17,7 +21,6 @@ RED='\033[0;31m'
 GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
 BLUE='\033[0;34m'
-CYAN='\033[0;36m'
 NC='\033[0m'
 
 CONFIG_FILE="${XDG_CONFIG_HOME:-$HOME/.config}/firewall-update.conf"
@@ -111,28 +114,28 @@ SPECIALIZED_SOURCES=(
 )
 
 log_info() {
-    printf "%b\n" "${GREEN}[OK]${NC} $*"
+    log_line OK "$@"
 }
 
 log_warn() {
-    printf "%b\n" "${YELLOW}[WARN]${NC} $*"
+    log_line WARN "$@"
     SCRIPT_ERRORS=$((SCRIPT_ERRORS + 1))
 }
 
 log_error() {
-    printf "%b\n" "${RED}[ERROR]${NC} $*"
+    log_line ERROR "$@"
     SCRIPT_ERRORS=$((SCRIPT_ERRORS + 1))
 }
 
 log_critical() {
-    printf "%b\n" "${RED}[CRITICAL]${NC} $*"
+    log_line CRITICAL "$@"
     CRITICAL_ERROR=true
     SCRIPT_ERRORS=$((SCRIPT_ERRORS + 1))
 }
 
 log_debug() {
     if [ "$VERBOSE" = true ]; then
-        printf "%b\n" "${CYAN}[DEBUG]${NC} $*" >&2
+        log_line DEBUG "$@" >&2
     fi
 }
 
@@ -318,37 +321,9 @@ run_sudo_timeout() {
 }
 
 detect_system() {
-    OS_ID="unknown"
-    OS_NAME="$(uname -s)"
-    OS_FAMILY="unknown"
-    PACKAGE_MANAGER="unknown"
+    detect_distribution
+    PACKAGE_MANAGER=$(detect_package_manager)
     FIREWALL_MANAGER="none"
-
-    if [ -r /etc/os-release ]; then
-        # shellcheck source=/dev/null
-        . /etc/os-release
-        OS_ID="${ID:-unknown}"
-        OS_NAME="${PRETTY_NAME:-$OS_ID}"
-        case " ${ID:-} ${ID_LIKE:-} " in
-            *" debian "*|*" ubuntu "*) OS_FAMILY="debian" ;;
-            *" fedora "*|*" rhel "*|*" centos "*) OS_FAMILY="rhel" ;;
-            *" arch "*) OS_FAMILY="arch" ;;
-            *) OS_FAMILY="${ID:-unknown}" ;;
-        esac
-    fi
-
-    if command -v dnf5 >/dev/null 2>&1; then
-        PACKAGE_MANAGER="dnf5"
-    elif command -v dnf >/dev/null 2>&1; then
-        PACKAGE_MANAGER="dnf"
-    elif command -v apt-get >/dev/null 2>&1; then
-        PACKAGE_MANAGER="apt-get"
-    elif command -v pacman >/dev/null 2>&1; then
-        PACKAGE_MANAGER="pacman"
-    elif command -v zypper >/dev/null 2>&1; then
-        PACKAGE_MANAGER="zypper"
-    fi
-
     if command -v firewall-cmd >/dev/null 2>&1; then
         FIREWALL_MANAGER="firewalld"
     elif command -v ufw >/dev/null 2>&1; then

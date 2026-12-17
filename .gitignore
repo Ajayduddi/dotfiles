@@ -336,6 +336,9 @@ ${TMPDIR:-/tmp}/dotfiles-*
 **/*temp*.sh
 **/*tmp*.sh
 **/*test*.sh
+!/scripts/restore/node.sh
+!/scripts/restore/rust.sh
+!/scripts/restore/stow.sh
 
 # Log files with potential sensitive content
 **/renderer-auth.log

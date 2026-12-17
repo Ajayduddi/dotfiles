@@ -1,16 +1,18 @@
 #!/usr/bin/env bash
 # Run as the desktop user. Keep the extension inventory separate from Stow.
 set -euo pipefail
+# shellcheck source=scripts/lib/logging.sh
+source "$(dirname "${BASH_SOURCE[0]}")/lib/logging.sh"
 dir="${DOTFILES_DIR:-$HOME/.dotfiles}/non_stow/gnome"
 dry=${DRY_RUN:-false}
 user_dir="${XDG_DATA_HOME:-$HOME/.local/share}/gnome-shell/extensions"
 
 incomplete=false
-warn() { incomplete=true; echo "[WARN] $*" >&2; }
+warn() { incomplete=true; log_warn "$*"; }
 
 backup() {
   if [[ $dry == true ]]; then
-    echo "[DRY] Export user, system and enabled extension UUIDs to $dir"
+    log_dry "Export user, system and enabled extension UUIDs to $dir"
     return
   fi
   mkdir -p "$dir"
@@ -29,7 +31,7 @@ backup() {
     fi
   done
   mv "$tmp"/*.txt "$dir/"
-  echo "[OK] Saved GNOME extension lists in $dir"
+  log_ok "Saved GNOME extension lists in $dir"
 }
 
 ensure_gext() {
@@ -70,7 +72,7 @@ restore() {
         continue
       fi
       if [[ $dry == true ]]; then
-        echo "[DRY] Ensure gext is installed and run gext -F install $uuid"
+        log_dry "Ensure gext is installed and run gext -F install $uuid"
       elif ! ensure_gext; then
         warn "Install uv or pipx, or install gnome-extensions-cli manually."
         return 1
@@ -97,7 +99,7 @@ restore() {
       action=disable
     fi
     if [[ $dry == true ]]; then
-      echo "[DRY] gnome-extensions $action $uuid"
+      log_dry "gnome-extensions $action $uuid"
     else
       gnome-extensions "$action" "$uuid" || warn "Could not $action $uuid"
     fi

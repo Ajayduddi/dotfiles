@@ -4,7 +4,13 @@
 # Safety model: non-strict mode is warning/continue with missing report; strict mode fails fast on errors.
 
 set -u -o pipefail
-
+HELPERS="$(cd "$(dirname "${BASH_SOURCE[0]}")/scripts" && pwd)"
+# shellcheck source=scripts/lib/logging.sh
+source "$HELPERS/lib/logging.sh" || exit 1
+# shellcheck source=scripts/lib/platform.sh
+source "$HELPERS/lib/platform.sh" || exit 1
+# shellcheck source=scripts/operation-lock.sh
+source "$HELPERS/operation-lock.sh" || exit 1
 # Defaults (backward-compatible with env usage)
 NON_STOW_DIR="${NON_STOW_DIR:-$HOME/.dotfiles/non_stow}"
 DRY_RUN="${DRY_RUN:-false}"
@@ -12,6 +18,7 @@ STRICT_MODE="${STRICT_MODE:-false}"
 DEBUG_MODE="${DEBUG_MODE:-false}"
 CHUNK_SIZE="${CHUNK_SIZE:-120}"
 
+VERIFY_ONLY=false
 OS_ID=""
 PKG_FILE=""
 REQUESTED_COUNT=0
@@ -47,7 +54,8 @@ Usage:
 Options:
   --dry-run, -n   Show planned actions without installing packages
   --strict        Stop on install failure and return non-zero
-  --non-strict    Continue on failures (default)
+  --non-strict    Continue after failures and return nonzero for remaining gaps (default)
+  --verify        Check package state without installing or writing reports
   --debug         Show debug logs
   --help, -h      Show this help and exit
 
@@ -73,98 +81,10 @@ Examples:
 HELP
 }
 
-# Render a shorter path form for readable logs (~ and repo-relative paths).
-format_path() {
-  local p="${1:-}"
-  # shellcheck disable=SC2088
-  local home_slash='~/'
-  # shellcheck disable=SC2088
-  local home_token='~'
-  [[ -z "$p" ]] && { printf '%s\n' "$p"; return 0; }
-  case "$p" in
-    "$NON_STOW_DIR"/*) p="non_stow/${p#"$NON_STOW_DIR"/}" ;;
-    "$HOME"/*) p="${home_slash}${p#"$HOME"/}" ;;
-    "$HOME") p="$home_token" ;;
-  esac
-  printf '%s\n' "$p"
-}
-
-# Normalize a log message and shorten embedded filesystem paths.
-format_message() {
-  local msg="$*"
-  # shellcheck disable=SC2088
-  local home_slash='~/'
-  # shellcheck disable=SC2088
-  local home_token='~'
-  msg="${msg//"$NON_STOW_DIR/"/non_stow/}"
-  msg="${msg//"$HOME/"/$home_slash}"
-  msg="${msg//"$HOME"/$home_token}"
-  printf '%s\n' "$msg"
-}
-
-# Emit a structured log line for this severity level.
-log_info()  { echo "[INFO] $(format_message "$*")"; }
-# Emit a structured log line for this severity level.
-log_ok()    { echo "[OK] $(format_message "$*")"; }
-# Emit a structured log line for this severity level.
-log_warn()  { echo "[WARN] $(format_message "$*")"; }
-# Emit a structured log line for this severity level.
-log_error() { echo "[ERROR] $(format_message "$*")"; }
-# Emit a structured log line for this severity level.
-log_dry()   { echo "[DRY] $(format_message "$*")"; }
-# Emit a structured log line for this severity level.
-log_debug() { [[ "$DEBUG_MODE" == "true" ]] && echo "[DEBUG] $(format_message "$*")"; }
-# Print a section header to group output by execution stage.
-section()   { echo "[INFO] ===== $* ====="; }
-
 # Print an error and terminate with a non-zero exit code.
 die() {
   log_error "$*"
   exit 1
-}
-
-# Render a human-readable representation for logs or shell output.
-render_cmd() {
-  local out="" part
-  for part in "$@"; do
-    out+="${out:+ }$(printf '%q' "$part")"
-  done
-  printf '%s\n' "$out"
-}
-
-# Detect runtime platform/tooling details used to select execution paths.
-detect_os() {
-  if command -v dnf5 >/dev/null 2>&1 || command -v dnf >/dev/null 2>&1; then echo "fedora"
-  elif command -v yum >/dev/null 2>&1; then echo "rpm"
-  elif command -v apt-get >/dev/null 2>&1; then
-    if [[ -r /etc/os-release ]]; then
-      # shellcheck disable=SC1091
-      . /etc/os-release
-      case "${ID:-}" in
-        ubuntu) echo "ubuntu" ;;
-        debian|kali) echo "debian" ;;
-        *) echo "debian" ;;
-      esac
-    else
-      echo "debian"
-    fi
-  elif command -v pacman >/dev/null 2>&1; then echo "arch"
-  elif command -v zypper >/dev/null 2>&1; then echo "opensuse"
-  elif command -v brew >/dev/null 2>&1; then echo "mac"
-  else echo "unknown"
-  fi
-}
-
-# Return computed metadata or resolved paths needed by later stages.
-get_package_file() {
-  case "$OS_ID" in
-    ubuntu|debian|kali) echo "$NON_STOW_DIR/packages/debian-packages.txt" ;;
-    fedora|rpm) echo "$NON_STOW_DIR/packages/fedora-packages.txt" ;;
-    arch) echo "$NON_STOW_DIR/packages/arch-packages.txt" ;;
-    opensuse) echo "$NON_STOW_DIR/packages/opensuse-packages.txt" ;;
-    mac) echo "$NON_STOW_DIR/packages/mac-packages.txt" ;;
-    *) echo "" ;;
-  esac
 }
 
 # Parse CLI flags and update runtime options used by the script.
@@ -172,6 +92,7 @@ parse_args() {
   while [[ $# -gt 0 ]]; do
     case "$1" in
       --dry-run|-n) DRY_RUN="true" ;;
+      --verify) VERIFY_ONLY=true ;;
       --strict) STRICT_MODE="true" ;;
       --non-strict) STRICT_MODE="false" ;;
       --debug) DEBUG_MODE="true" ;;
@@ -188,7 +109,11 @@ load_packages() {
   PACKAGES=()
   while IFS= read -r line || [[ -n "$line" ]]; do
     line="${line%%#*}"
-    pkg="$(printf '%s' "$line" | xargs)"
+    pkg="$(printf '%s' "$line" | xargs)" || return 1
+    if [[ $pkg == -* || $pkg == *[[:space:]]* ]]; then
+      log_error "Invalid package entry"
+      return 1
+    fi
     [[ -z "$pkg" ]] && continue
     if [[ $OS_ID != mac ]] && docker_managed_package "$pkg"; then
       log_info "Skipping $pkg (Docker CLI on Podman is managed separately)"
@@ -219,7 +144,7 @@ preflight_auth() {
 # Prepare package manager/runtime state before install operations.
 prepare_package_manager() {
   case "$OS_ID" in
-    ubuntu|debian|kali)
+    debian)
       if [[ "$DRY_RUN" == "true" ]]; then
         log_dry "sudo apt-get update -qq"
       else
@@ -230,22 +155,11 @@ prepare_package_manager() {
       fi
       ;;
     fedora|rpm)
-      if [[ "$DRY_RUN" == "true" ]]; then
-        if command -v dnf5 >/dev/null 2>&1; then
-          log_dry "sudo dnf5 -q makecache"
-        elif command -v dnf >/dev/null 2>&1; then
-          log_dry "sudo dnf -q makecache"
-        else
-          log_dry "sudo yum -q makecache"
-        fi
+      [[ $PACKAGE_MANAGER != rpm ]] || { log_error "Install dnf or yum to restore RPM packages"; return 1; }
+      if [[ $DRY_RUN == true ]]; then
+        log_dry "sudo $PACKAGE_MANAGER -q makecache"
       else
-        if command -v dnf5 >/dev/null 2>&1; then
-          sudo dnf5 -q makecache >/dev/null 2>&1 || true
-        elif command -v dnf >/dev/null 2>&1; then
-          sudo dnf -q makecache >/dev/null 2>&1 || true
-        elif command -v yum >/dev/null 2>&1; then
-          sudo yum -q makecache >/dev/null 2>&1 || true
-        fi
+        sudo "$PACKAGE_MANAGER" -q makecache >/dev/null 2>&1 || log_warn "Cache refresh failed"
       fi
       ;;
     arch)
@@ -285,20 +199,12 @@ install_batch() {
 
   case "$OS_ID" in
     fedora|rpm)
-      if command -v dnf5 >/dev/null 2>&1; then
-        cmd=(sudo dnf5 install -y -q)
-      elif command -v dnf >/dev/null 2>&1; then
-        cmd=(sudo dnf install -y -q)
-      elif command -v yum >/dev/null 2>&1; then
-        cmd=(sudo yum install -y -q)
-      else
-        return 1
-      fi
-      if [[ "$STRICT_MODE" != "true" ]] && (command -v dnf5 >/dev/null 2>&1 || command -v dnf >/dev/null 2>&1); then
+      cmd=(sudo "$PACKAGE_MANAGER" install -y -q)
+      if [[ $STRICT_MODE != true && $PACKAGE_MANAGER == dnf* ]]; then
         cmd+=(--skip-unavailable --skip-broken)
       fi
       ;;
-    ubuntu|debian|kali)
+    debian)
       cmd=(sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq)
       [[ "$STRICT_MODE" != "true" ]] && cmd+=(--ignore-missing)
       ;;
@@ -346,9 +252,8 @@ install_packages() {
     log_info "batch ${batch_no}/${batch_total}: ${batch_len} package(s)"
 
     if install_batch "${batch[@]}"; then
-      log_ok "batch ${batch_no}: complete"
+      if [[ $DRY_RUN != true ]]; then log_ok "batch ${batch_no}: complete"; fi
     else
-      ((FAILED_COUNT++))
       if [[ "$STRICT_MODE" == "true" ]]; then
         log_error "batch ${batch_no}: failed in strict mode"
         return 1
@@ -374,7 +279,7 @@ is_package_installed() {
     fedora|rpm|opensuse)
       rpm -q "$pkg" >/dev/null 2>&1
       ;;
-    ubuntu|debian|kali)
+    debian)
       dpkg-query -W -f='${Status}' "$pkg" 2>/dev/null | grep -q "install ok installed"
       ;;
     arch)
@@ -395,13 +300,6 @@ verify_and_report() {
   INSTALLED_OK=0
   MISSING_PACKAGES=()
 
-  if [[ "$DRY_RUN" == "true" ]]; then
-    INSTALLED_OK="$REQUESTED_COUNT"
-    MISSING_COUNT=0
-    log_dry "verification skipped in dry-run"
-    return 0
-  fi
-
   for pkg in "${PACKAGES[@]}"; do
     if is_package_installed "$pkg"; then
       ((INSTALLED_OK++))
@@ -411,19 +309,19 @@ verify_and_report() {
   done
   MISSING_COUNT="${#MISSING_PACKAGES[@]}"
 
-  if (( MISSING_COUNT > 0 )); then
+  if (( MISSING_COUNT > 0 )) && [[ $VERIFY_ONLY != true ]]; then
     local out_dir stamp
     out_dir="$NON_STOW_DIR/packages/.generated"
     stamp="$(date +%Y%m%d_%H%M%S)"
     REPORT_FILE="$out_dir/restore-missing-${OS_ID}-${stamp}.txt"
-    mkdir -p "$out_dir"
+    mkdir -p "$out_dir" || return 1
     {
       echo "# Missing/unavailable packages after restore"
       echo "# os=$OS_ID requested=$REQUESTED_COUNT installed_ok=$INSTALLED_OK missing=$MISSING_COUNT"
       for pkg in "${MISSING_PACKAGES[@]}"; do
         echo "$pkg"
       done
-    } > "$REPORT_FILE"
+    } > "$REPORT_FILE" || return 1
     log_warn "missing report: $(format_path "$REPORT_FILE")"
   fi
 }
@@ -435,10 +333,17 @@ main() {
   STRICT_MODE="$(to_bool "$STRICT_MODE")"
   DEBUG_MODE="$(to_bool "$DEBUG_MODE")"
 
+  [[ $CHUNK_SIZE =~ ^[1-9][0-9]{0,5}$ ]] || die "Invalid CHUNK_SIZE"
+  if [[ $VERIFY_ONLY == true ]]; then
+    [[ $DRY_RUN != true ]] || die "Choose either --verify or --dry-run"
+  else
+    acquire_dotfiles_lock || exit $?
+  fi
   section "Startup"
-  OS_ID="$(detect_os)"
+  PACKAGE_MANAGER=$(detect_package_manager)
+  OS_ID=$(detect_os "$PACKAGE_MANAGER")
   log_info "os: $OS_ID"
-  log_info "mode: $([[ "$DRY_RUN" == "true" ]] && echo dry-run || echo apply)"
+  report_mode
   log_info "strict: $STRICT_MODE"
   log_info "chunk-size: $CHUNK_SIZE"
 
@@ -450,35 +355,44 @@ main() {
     return 1
   fi
 
-  local scripts
-  scripts="$(dirname "${BASH_SOURCE[0]}")/scripts"
   # shellcheck source=scripts/docker-packages.sh
-  source "$scripts/docker-packages.sh" || die "Missing Docker package filter"
-  load_packages "$PKG_FILE"
+  source "$HELPERS/docker-packages.sh" || die "Missing Docker package filter"
+  load_packages "$PKG_FILE" || return 1
   REQUESTED_COUNT="${#PACKAGES[@]}"
   log_info "package-file: $(format_path "$PKG_FILE")"
   log_info "requested: $REQUESTED_COUNT"
 
+  if [[ $VERIFY_ONLY == true ]]; then
+    verify_and_report || return 1
+    log_info "Installed: $INSTALLED_OK, missing: $MISSING_COUNT"
+    (( MISSING_COUNT == 0 ))
+    return $?
+  fi
   section "Lerd"
-  DRY_RUN="$DRY_RUN" bash "$(dirname "${BASH_SOURCE[0]}")/scripts/ensure-lerd.sh" ||
+  DRY_RUN="$DRY_RUN" bash "$HELPERS/ensure-lerd.sh" ||
     die "Lerd setup failed. No software packages were restored."
 
   if [[ $OS_ID != mac ]]; then
     section "Docker CLI on Podman"
-    DRY_RUN="$DRY_RUN" bash "$scripts/docker-podman.sh" || die "Docker CLI setup failed"
+    DRY_RUN="$DRY_RUN" bash "$HELPERS/docker-podman.sh" || die "Docker CLI setup failed"
   fi
   (( REQUESTED_COUNT == 0 )) && { log_info "No remaining packages"; return 0; }
 
   section "Preflight"
   preflight_auth || return 1
   prepare_package_manager || return 1
-  log_ok "preflight complete"
+  if [[ $DRY_RUN != true ]]; then log_ok "preflight complete"; fi
 
   section "Install"
-  install_packages || [[ "$STRICT_MODE" != "true" ]]
+  install_packages || return 1
 
+  if [[ $DRY_RUN == true ]]; then
+    section "Summary"
+    log_dry "Planned $REQUESTED_COUNT package requests. Installation and verification skipped."
+    return 0
+  fi
   section "Verify"
-  verify_and_report
+  verify_and_report || return 1
   log_ok "verify complete"
 
   section "Summary"
@@ -488,15 +402,10 @@ main() {
   log_info "failed: $FAILED_COUNT"
   [[ -n "$REPORT_FILE" ]] && log_info "report: $(format_path "$REPORT_FILE")"
 
-  if [[ "$STRICT_MODE" == "true" && ( "$FAILED_COUNT" -gt 0 || "$MISSING_COUNT" -gt 0 ) ]]; then
+  if (( FAILED_COUNT || MISSING_COUNT )); then
     return 1
   fi
   return 0
 }
 
 main "$@"
-rc=$?
-if [[ "$(to_bool "${STRICT_MODE:-false}")" == "true" && "$rc" -ne 0 ]]; then
-  exit "$rc"
-fi
-exit 0

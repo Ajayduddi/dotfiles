@@ -1,2 +1,2 @@
-command-code
-npm
+command-code@1.84.0
+npm@12.1.0

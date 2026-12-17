@@ -1,0 +1,13 @@
+InternetSpeedMeter@alshakib.dev
+blur-my-shell@aunetx
+caffeine@patapon.info
+clipboard-history@alexsaveau.dev
+dash-to-dock@micxgx.gmail.com
+dash-to-panel@jderose9.github.com
+ding@rastersoft.com
+forge@jmmaranan.com
+hidetopbar@mathieu.bidon.ca
+status-icons@gnome-shell-extensions.gcampax.github.com
+tilingshell@ferrarodomenico.com
+user-theme@gnome-shell-extensions.gcampax.github.com
+vertical-workspaces@G-dH.github.com

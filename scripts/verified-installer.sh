@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
+# shellcheck source=scripts/lib/logging.sh
+source "$(dirname "${BASH_SOURCE[0]}")/lib/logging.sh"
 name=$1
 shift
 while read -r -u 3 key interpreter digest url; do
   [[ $key == "$name" ]] || continue
   [[ $digest =~ ^[a-f0-9]{64}$ && $url == https://* ]] || exit 1
-  if [[ ${DRY_RUN:-false} == true ]]; then echo "[DRY] Verify and install $name"; exit 0; fi
+  if [[ ${DRY_RUN:-false} == true ]]; then log_dry "Verify and install $name"; exit 0; fi
   dir=$(mktemp -d)
   trap 'rm -rf -- "$dir"' EXIT
   file=$dir/install
