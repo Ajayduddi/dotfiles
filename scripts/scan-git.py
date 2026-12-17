@@ -10,7 +10,8 @@ validate = runpy.run_path(str(Path(__file__).with_name("check-docker-config.py")
 secret = re.compile(
     rb"-----BEGIN (?:[A-Z0-9 ]+ )?PRIVATE KEY(?: BLOCK)?-----|(?:AKIA|ASIA)[0-9A-Z]{16}"
     rb"|gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|AIza[0-9A-Za-z_-]{35}"
-    rb"|sk-[A-Za-z0-9_-]{20,}|xox[baprs]-[A-Za-z0-9-]{10,}"
+    rb"|(?<![A-Za-z0-9])sk-[A-Za-z0-9_-]{20,}|dckr_pat_[A-Za-z0-9_-]{20,}"
+    rb"|xox[baprs]-(?!your-bot-token(?![A-Za-z0-9-]))[A-Za-z0-9-]{10,}"
     rb"|(?i:authorization:\s*bearer\s+[\w.=-]{16,}"
     rb"|\b(?:_authToken|aws_secret_access_key|aws_access_key_id|api[_-]?key|token|secret|password)"
     rb"""["']?\s*[:=]\s*["']?[\w+=/.-]{20,})"""
@@ -18,7 +19,21 @@ secret = re.compile(
 blocked = re.compile(r"(^|/)(\.docker/config\.json|\.netrc|\.pgpass|\.npmrc|\.pypirc|\.env|"
                      r"id_rsa|id_ed25519|\.[a-z]+_history|\.aws/credentials)$|\.(key|p12|pfx|kdbx)$", re.I)
 risky = re.compile(r"(^|/)(\.ssh/|\.gnupg/|\.aws/|\.kube/|\.env\.|settings\.xml$|my\.cnf$)|\.(pem|ovpn)$")
+# Only exempt the matched expression. Other credentials on the line still block.
+js_reference = re.compile(rb"password\s*=\s*this\.[a-zA-Z_$][\w$]*(?:\.[a-zA-Z_$][\w$]*)*")
+yaml_reference = re.compile(rb"secret: [a-z0-9_-]+\.personal_access_token")
 failed = False
+
+
+def has_secret(path, data):
+    for match in secret.finditer(data):
+        value = match.group()
+        if path.endswith(".js") and js_reference.fullmatch(value):
+            continue
+        if path.endswith((".yaml", ".yml")) and yaml_reference.fullmatch(value):
+            continue
+        return True
+    return False
 
 
 def git(*args):
@@ -27,10 +42,11 @@ def git(*args):
 
 def scan(path, data):
     global failed
-    unsafe = blocked.search(path)
+    unsafe = (path.startswith("infra-backup/") or blocked.search(path)
+              or re.search(r"(^|/)desktop/login-info\.json$", path))
     if path == "docker/.config/dotfiles/docker-config.json":
         unsafe = not validate(data)
-    if unsafe or (b"\0" not in data[:8000] and secret.search(data)):
+    if unsafe or (b"\0" not in data[:8000] and has_secret(path, data)):
         print(f"Blocked sensitive path or potential credential in {path!r}", file=sys.stderr)
         failed = True
     elif risky.search(path):
@@ -47,6 +63,21 @@ def changes(*args):
         _, mode, _, oid, _ = header.split()
         if mode != b"160000":
             yield path, oid
+
+
+def tree(index=False):
+    listing = git("ls-files", "--stage", "-z") if index else git("ls-tree", "-rz", "HEAD")
+    for entry in listing.split(b"\0"):
+        if entry:
+            meta, name = entry.split(b"\t", 1)
+            if index:
+                mode, oid, stage = meta.split()
+                if stage != b"0":
+                    raise ValueError("Cannot scan an unmerged index")
+            else:
+                mode, _, oid = meta.split()
+            if mode != b"160000":
+                yield os.fsdecode(name), oid
 
 
 def outgoing():
@@ -88,6 +119,10 @@ def blobs(entries):
 mode = sys.argv[1]
 if mode == "--staged":
     blobs(changes("diff", "--cached"))
+elif mode == "--tree":
+    blobs(tree())
+elif mode == "--index":
+    blobs(tree(index=True))
 elif mode == "--push":
     blobs(outgoing())
 elif mode == "--worktree":

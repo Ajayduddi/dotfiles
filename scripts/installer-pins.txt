@@ -2,5 +2,5 @@ homebrew bash 1a3e980f037257256f665a6dd3a67091d6f760e62459ea73c1bbd2e454c6530b h
 starship sh 52c64f14a558034ebeb1907ea9364e802b32474576fd3e68265f73bc33cc8fbb https://starship.rs/install.sh
 nvm bash 2d8359a64a3cb07c02389ad88ceecd43f2fa469c06104f92f98df5b6f315275f https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.3/install.sh
 bun bash 04882bf41679d49d9af108657a1e5515bf04fdf2940d12c0d0b1e5d79dc53be8 https://bun.sh/install
-rustup sh d890e2fef6fa991b19cde2e608199bc1dca4e37f41f884edf8849ff693048de6 https://sh.rustup.rs
+rustup sh ebecdaf415e016c8f33721c5f8fddcd6bfb50e35a571113ff581baa9de4283a1 https://raw.githubusercontent.com/rust-lang/rustup/1.29.4/rustup-init.sh
 lerd bash 63bea5f5cb470977650030f1142cde730bd4e715774d2f9b1d673b735905ab80 https://lerd.sh/install.sh

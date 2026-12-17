@@ -28,6 +28,39 @@ git add example
 git commit -qm clean
 if .githooks/pre-push <<<"refs/heads/test $(git rev-parse HEAD) refs/heads/test $base" 2>result; then exit 1; fi
 grep -q Blocked result
+# Full scans must read Git objects even when the worktree is clean or modified.
+scan() { python3 -I scripts/scan-git.py "$1"; }
+scan --tree
+printf 'password = %s\n' 'this._passEntry.get_text()' > options.js
+reference=example.personal_access_token
+printf 'secret: %s\nxoxb-your-bot-token\n' "$reference" > catalog.yaml
+printf 'disk-01234567890123456789\n' > icon.svg
+git add options.js catalog.yaml icon.svg
+scan --index
+printf 'secret: %s ghp_%040d\n' "$reference" 0 > catalog.yaml
+git add catalog.yaml
+echo safe > catalog.yaml
+if scan --index 2>result; then exit 1; fi
+grep -q Blocked result
+git commit -qm fixture
+if scan --tree 2>result; then exit 1; fi
+grep -q Blocked result
+git add catalog.yaml
+scan --index
+mkdir infra-backup
+echo harmless > infra-backup/data
+git add -f infra-backup/data
+if scan --index 2>result; then exit 1; fi
+grep -q infra-backup result
+git restore --staged infra-backup/data
+slack_example=xoxb-your-bot-token
+for prefix in sk- dckr_pat_ "$slack_example-"; do
+  printf '%s%032d\n' "$prefix" 0 > icon.svg
+  git add icon.svg
+  if scan --index 2>result; then exit 1; fi
+  grep -q icon.svg result
+done
+git restore --staged icon.svg
 mkdir .docker
 echo '{}' > .docker/config.json
 git add -f .docker/config.json

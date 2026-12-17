@@ -17,7 +17,6 @@
 # Generated/runtime/backup content (not for $HOME symlinking)
 ^\.firewall_cache$
 ^firewall_backups$
-^infra-backup$
 ^non_stow$
 ^scripts$
 
@@ -29,7 +28,6 @@
 ^backup-dotfiles\.sh$
 ^restore-dotfiles\.sh$
 ^restore_packages\.sh$
-^infra-backup\.sh$
 ^dnf-packages\.txt$
 ^gnome-settings\.dconf$
 

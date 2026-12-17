@@ -106,3 +106,16 @@ the reported private transaction directory before retrying. A failed service
 restart may leave the unit failed even if the rules were restored.
 
 Run `bash scripts/check-security.sh` for isolated regression checks.
+
+## Reviewing complete snapshots
+
+Run `python3 -I scripts/scan-git.py --tree` to check every file in the
+current commit. Use `--index` to check the complete proposed commit, including
+unchanged files. The manual safety scan checks the index and working files.
+The commit hook checks staged changes and the push hook checks each outgoing
+commit. A clean working directory alone cannot establish that Git is clean.
+
+Keep infrastructure snapshots outside this checkout. The scanner rejects
+`infra-backup/` even when staged with force. Removing files from a branch
+does not erase earlier commits, clones or forks. Review exposed account data
+privately before deciding whether to coordinate a history rewrite.
